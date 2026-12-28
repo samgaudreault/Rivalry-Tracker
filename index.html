@@ -101,7 +101,7 @@
     <div class="card row">
       <div>
         <div style="font-size:16px; font-weight:900;">Rivalry, Chores & Fandom Hub</div>
-        <div style="font-size:12px; color:var(--muted);" id="weekLabel">Week of ... (Manual reset only)</div>
+        <div style="font-size:12px; color:var(--muted);" id="weekLabel">Week of ... (Auto-resets Mon 12:00 AM)</div>
       </div>
       <div class="row" style="gap:6px;">
         <span class="pill sync" id="syncBadge">☁️ Connecting...</span>
@@ -276,7 +276,6 @@
       </div>
     </div>
 
-    <!-- Bottom Guide: How Everything Is Earned -->
     <div class="card">
       <strong style="display:block; margin-bottom:4px;">📖 How Points, Days & Trackers Are Earned</strong>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
@@ -481,6 +480,7 @@
           await pushToCloud();
         }
         setSyncBadge('☁️ Live Synced', true);
+        checkWeeklyReset();
         render();
       } catch (err) {
         console.error('Supabase load error:', err);
@@ -582,6 +582,14 @@
       S.chris = Object.assign(blankPlayer(), { startWt: chrisCarry, currWt: chrisCarry });
       S.choreLog = [];
       S.streakDays = [];
+    }
+
+    function checkWeeklyReset() {
+      const currentKey = getMondayKey();
+      if (S.weekKey && S.weekKey < currentKey) {
+        archiveCurrentWeek(currentKey);
+        save();
+      }
     }
 
     function closeAndLogWeek() {
@@ -767,7 +775,7 @@
     }
 
     function render() {
-      document.getElementById('weekLabel').textContent = `Week of ${S.weekKey} (Manual reset only)`;
+      document.getElementById('weekLabel').textContent = `Week of ${S.weekKey} (Auto-resets Mon 12:00 AM)`;
       document.getElementById('activePlayer').value = localActivePlayer;
 
       const samBonus = getMvpBreakdown('sam').total;
@@ -839,7 +847,7 @@
 
       document.getElementById('historyLog').innerHTML = S.history.map(h =>
         `<div class="log-item"><span><b>${h.week}</b> • ${h.winner}</span><span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span></div>`
-      ).join('') || '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Tap "Close & Log Week Now" when ready.</div>';
+      ).join('') || '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
 
       document.getElementById('forfeitText').textContent = FORFEITS[S.forfeitIdx];
       renderChores();
@@ -848,6 +856,11 @@
     render();
     loadFromCloud();
     subscribeRealtime();
+    setInterval(() => {
+      if (!isRemoteApplying && document.getElementById('syncBadge').textContent.includes('Live Synced')) {
+        checkWeeklyReset();
+      }
+    }, 60000);
   </script>
 </body>
 </html>
