@@ -48,6 +48,10 @@
     font-weight: 800; cursor: pointer; background: var(--teal); color: #042f2e;
   }
   .btn.secondary { background: rgba(255,255,255,0.1); color: var(--text); }
+  .del-btn {
+    border: 1px solid rgba(248,113,113,0.35); background: rgba(127,29,29,0.35);
+    color: #fca5a5; border-radius: 8px; padding: 2px 7px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin: 8px 0; }
   .tab {
     border: 1px solid rgba(255,255,255,0.12); background: #0b1120; color: var(--muted);
@@ -111,7 +115,7 @@
     <div class="card">
       <div class="row">
         <strong id="beltStatus">👑 Weekly Belt: Tied</strong>
-        <span class="pill" id="streakPill">🔥 0-Day Streak</span>
+        <span class="pill" id="streakPill">🔥 0 Active Days</span>
       </div>
       <div style="font-size:11px; color:var(--muted); margin-top:4px;">
         Scoring: <b>100 steps = 5 yds</b> • <b>1 active min = 10 yds</b> • <b>1 chore pt = 1 yd</b> • <b>1 lb lost = 150 yds</b>
@@ -157,15 +161,15 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>🖖 <b>Star Trek:</b> Five-Year Mission (25 logs)</span>
-          <span class="pill" id="stText">0 / 25</span>
+          <span>🖖 <b>Star Trek:</b> Five-Year Mission (60 active days)</span>
+          <span class="pill" id="stText">0 / 60</span>
         </div>
         <div class="bar-bg">
           <div class="bar-seg" id="stSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="stChrisBar" style="width:0%; background:var(--niners);"></div>
         </div>
         <div class="tracker-meta">
-          <span id="stSplit">Sam: 0 • Chris: 0</span>
+          <span id="stSplit">Sam: 0d • Chris: 0d</span>
           <span id="stMvp">MVP (+50 yds): —</span>
         </div>
         <div style="font-size:10px; color:var(--muted); margin-top:2px;">Perk: 1 Free Chore Pass / Veto (or solo grocery-pickup pass)</div>
@@ -173,8 +177,8 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>⚡ <b>Harry Potter:</b> House Cup (1,000 pts)</span>
-          <span class="pill" id="hpText">0 / 1,000</span>
+          <span>⚡ <b>Harry Potter:</b> House Cup (4,500 pts)</span>
+          <span class="pill" id="hpText">0 / 4,500</span>
         </div>
         <div class="bar-bg">
           <div class="bar-seg" id="hpSamBar" style="width:0%; background:var(--broncos);"></div>
@@ -189,8 +193,8 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>✨ <b>Star Wars:</b> The Kessel Run (150 min)</span>
-          <span class="pill" id="swText">0 / 150</span>
+          <span>✨ <b>Star Wars:</b> The Kessel Run (600 min)</span>
+          <span class="pill" id="swText">0 / 600</span>
         </div>
         <div class="bar-bg">
           <div class="bar-seg" id="swSamBar" style="width:0%; background:var(--broncos);"></div>
@@ -205,8 +209,8 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>🛡️ <b>Marvel:</b> Avengers Initiative (1,200 power)</span>
-          <span class="pill" id="mvText">0 / 1,200</span>
+          <span>🛡️ <b>Marvel:</b> Avengers Initiative (6,500 power)</span>
+          <span class="pill" id="mvText">0 / 6,500</span>
         </div>
         <div class="bar-bg">
           <div class="bar-seg" id="mvSamBar" style="width:0%; background:var(--broncos);"></div>
@@ -221,8 +225,8 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>💍 <b>Lord of the Rings:</b> Walk to Mordor (50 mi)</span>
-          <span class="pill" id="lotrText">0.0 / 50.0 mi</span>
+          <span>💍 <b>Lord of the Rings:</b> Walk to Mordor (100 mi)</span>
+          <span class="pill" id="lotrText">0.0 / 100.0 mi</span>
         </div>
         <div class="bar-bg">
           <div class="bar-seg" id="lotrSamBar" style="width:0%; background:var(--broncos);"></div>
@@ -315,6 +319,8 @@
     const ROOM_ID = 'broncos-49ers-hub';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const TARGETS = { st: 60, hp: 4500, sw: 600, mv: 6500, lotr: 100 };
+
     const CHORES = {
       Kitchen: [
         ['Empty / Load Dishwasher', 30], ['Wipe Counters & Stove', 25],
@@ -345,21 +351,25 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v8';
+    const KEY = 'rivalry_hub_v10';
     const PLAYER_KEY = 'rivalry_active_player';
+
+    function getLocalDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
     function getMondayKey(date = new Date()) {
       const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
       const day = d.getDay();
       const diff = day === 0 ? -6 : 1 - day;
       d.setDate(d.getDate() + diff);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const dayNum = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${dayNum}`;
+      return getLocalDateKey(d);
     }
 
-    const blankPlayer = () => ({ steps: 0, mins: 0, chorePts: 0, logs: 0, startWt: null, currWt: null });
+    const blankPlayer = () => ({ steps: 0, mins: 0, chorePts: 0, activeDays: [], startWt: null, currWt: null });
     const def = {
       weekKey: getMondayKey(),
       activeCat: 'Kitchen',
@@ -367,18 +377,30 @@
       chris: blankPlayer(),
       choreLog: [],
       history: [],
-      streak: 0,
+      streakDays: [],
       forfeitIdx: 0
     };
 
+    function hydratePlayer(rawP) {
+      const p = Object.assign(blankPlayer(), rawP || {});
+      p.activeDays = Array.isArray(p.activeDays) ? Array.from(new Set(p.activeDays)) : [];
+      return p;
+    }
+
     function hydrateState(raw) {
       const merged = Object.assign({}, def, raw || {});
-      merged.sam = Object.assign(blankPlayer(), merged.sam);
-      merged.chris = Object.assign(blankPlayer(), merged.chris);
+      merged.sam = hydratePlayer(merged.sam);
+      merged.chris = hydratePlayer(merged.chris);
       merged.choreLog = Array.isArray(merged.choreLog) ? merged.choreLog : [];
       merged.history = Array.isArray(merged.history) ? merged.history : [];
+      merged.streakDays = Array.isArray(merged.streakDays) ? Array.from(new Set(merged.streakDays)) : [];
       if (!merged.weekKey) merged.weekKey = getMondayKey();
       return merged;
+    }
+
+    function recordActiveDay(who, dateKey = getLocalDateKey()) {
+      const days = S[who].activeDays;
+      if (!days.includes(dateKey)) days.push(dateKey);
     }
 
     let localActivePlayer = localStorage.getItem(PLAYER_KEY) || 'sam';
@@ -389,6 +411,14 @@
       const el = document.getElementById('syncBadge');
       el.textContent = text;
       el.style.color = ok ? '#5eead4' : '#fca5a5';
+    }
+
+    function hasAnyProgress(state) {
+      return (
+        state.sam.steps > 0 || state.sam.mins > 0 || state.sam.chorePts > 0 || state.sam.activeDays.length > 0 ||
+        state.chris.steps > 0 || state.chris.mins > 0 || state.chris.chorePts > 0 || state.chris.activeDays.length > 0 ||
+        state.choreLog.length > 0 || state.history.length > 0
+      );
     }
 
     async function loadFromCloud() {
@@ -405,7 +435,7 @@
           S = hydrateState(data.payload);
           localStorage.setItem(KEY, JSON.stringify(S));
           isRemoteApplying = false;
-        } else {
+        } else if (hasAnyProgress(S)) {
           await pushToCloud();
         }
         setSyncBadge('☁️ Live Synced', true);
@@ -465,21 +495,23 @@
     }
 
     function getMvpBreakdown(who) {
-      const totalLogs = S.sam.logs + S.chris.logs;
-      const st = (totalLogs >= 25 && S.sam.logs !== S.chris.logs && ((who === 'sam') === (S.sam.logs > S.chris.logs))) ? 50 : 0;
+      const samDays = S.sam.activeDays.length;
+      const chrisDays = S.chris.activeDays.length;
+      const totalDays = samDays + chrisDays;
+      const st = (totalDays >= TARGETS.st && samDays !== chrisDays && ((who === 'sam') === (samDays > chrisDays))) ? 50 : 0;
 
       const samHp = Math.round(S.sam.steps / 20) + S.sam.chorePts;
       const chrisHp = Math.round(S.chris.steps / 20) + S.chris.chorePts;
-      const hp = (samHp + chrisHp >= 1000 && samHp !== chrisHp && ((who === 'sam') === (samHp > chrisHp))) ? 75 : 0;
+      const hp = (samHp + chrisHp >= TARGETS.hp && samHp !== chrisHp && ((who === 'sam') === (samHp > chrisHp))) ? 75 : 0;
 
       const totalMins = S.sam.mins + S.chris.mins;
-      const sw = (totalMins >= 150 && S.sam.mins !== S.chris.mins && ((who === 'sam') === (S.sam.mins > S.chris.mins))) ? 100 : 0;
+      const sw = (totalMins >= TARGETS.sw && S.sam.mins !== S.chris.mins && ((who === 'sam') === (S.sam.mins > S.chris.mins))) ? 100 : 0;
 
       const samMv = getHeroPower(S.sam), chrisMv = getHeroPower(S.chris);
-      const mv = (samMv + chrisMv >= 1200 && samMv !== chrisMv && ((who === 'sam') === (samMv > chrisMv))) ? 125 : 0;
+      const mv = (samMv + chrisMv >= TARGETS.mv && samMv !== chrisMv && ((who === 'sam') === (samMv > chrisMv))) ? 125 : 0;
 
       const totalSteps = S.sam.steps + S.chris.steps;
-      const lotr = (totalSteps / 2112 >= 50 && S.sam.steps !== S.chris.steps && ((who === 'sam') === (S.sam.steps > S.chris.steps))) ? 150 : 0;
+      const lotr = (totalSteps / 2112 >= TARGETS.lotr && S.sam.steps !== S.chris.steps && ((who === 'sam') === (S.sam.steps > S.chris.steps))) ? 150 : 0;
 
       return { st, hp, sw, mv, lotr, total: st + hp + sw + mv + lotr };
     }
@@ -507,6 +539,7 @@
       S.sam = Object.assign(blankPlayer(), { startWt: samCarry, currWt: samCarry });
       S.chris = Object.assign(blankPlayer(), { startWt: chrisCarry, currWt: chrisCarry });
       S.choreLog = [];
+      S.streakDays = [];
     }
 
     function closeAndLogWeek() {
@@ -550,6 +583,7 @@
           return;
         }
       }
+      const todayKey = getLocalDateKey();
       S[who].steps += steps;
       S[who].mins += mins;
       if (startWt !== null) S[who].startWt = startWt;
@@ -557,8 +591,10 @@
         if (S[who].startWt === null) S[who].startWt = currWt;
         S[who].currWt = currWt;
       }
-      S[who].logs += 1;
-      if (steps >= 5000 || mins >= 20) S.streak++;
+      recordActiveDay(who, todayKey);
+      if ((steps >= 5000 || mins >= 20) && !S.streakDays.includes(todayKey)) {
+        S.streakDays.push(todayKey);
+      }
       document.getElementById('jsonInput').value = '';
       closeModal();
       save();
@@ -579,7 +615,7 @@
         [`Active Minutes (${p.mins} × 10)`, `+${minYds} yds`],
         [`Chores (${p.chorePts} pts)`, `+${choreYds} yds`],
         [`Weight Lost (${lbsLost} lbs × 150)`, `+${weightYds} yds`],
-        [`🖖 Star Trek MVP`, `+${mvp.st} yds`],
+        [`🖖 Star Trek MVP (${p.activeDays.length} active days)`, `+${mvp.st} yds`],
         [`⚡ Harry Potter MVP`, `+${mvp.hp} yds`],
         [`✨ Star Wars MVP`, `+${mvp.sw} yds`],
         [`🛡️ Marvel MVP`, `+${mvp.mv} yds`],
@@ -598,12 +634,24 @@
 
     function logChore(title, pts) {
       const cleanPts = Math.max(5, Math.min(500, +pts || 0));
+      const todayKey = getLocalDateKey();
       S[localActivePlayer].chorePts += cleanPts;
-      S[localActivePlayer].logs += 1;
-      S.choreLog.unshift({ who: localActivePlayer, title, pts: cleanPts });
-      S.choreLog = S.choreLog.slice(0, 8);
+      recordActiveDay(localActivePlayer, todayKey);
+      S.choreLog.unshift({ who: localActivePlayer, title, pts: cleanPts, date: todayKey });
+      S.choreLog = S.choreLog.slice(0, 15);
       save();
     }
+
+    function deleteChore(index) {
+      const item = S.choreLog[index];
+      if (!item) return;
+      const whoName = item.who === 'sam' ? 'Samantha' : 'Christian';
+      if (!confirm(`Delete "${item.title}" (-${item.pts} pts for ${whoName})?`)) return;
+      S[item.who].chorePts = Math.max(0, S[item.who].chorePts - item.pts);
+      S.choreLog.splice(index, 1);
+      save();
+    }
+
     function logCustomChore() {
       const title = document.getElementById('customChore').value.trim();
       const pts = +document.getElementById('customPts').value || 0;
@@ -656,7 +704,7 @@
           <div>Steps: ${S.chris.steps.toLocaleString()} (${fmtDelta(S.chris.steps, prev.chrisStats.steps)})</div>
           <div>Active Min: ${S.chris.mins} (${fmtDelta(S.chris.mins, prev.chrisStats.mins)})</div>
           <div>Chores: ${S.chris.chorePts} (${fmtDelta(S.chris.chorePts, prev.chrisStats.chorePts)})</div>
-          <div>Lost: ${getLbsLost(S.chris)} lb (${fmtDelta(getLbsLost(S.chris), prev.samStats.lbsLost || 0, ' lb')})</div>
+          <div>Lost: ${getLbsLost(S.chris)} lb (${fmtDelta(getLbsLost(S.chris), prev.chrisStats.lbsLost || 0, ' lb')})</div>
         </div>
       `;
     }
@@ -693,49 +741,58 @@
       document.getElementById('chrisWeight').textContent = weightText(S.chris);
       document.getElementById('samBonus').textContent = `+${samBonus} MVP bonus yds`;
       document.getElementById('chrisBonus').textContent = `+${chrisBonus} MVP bonus yds`;
-      document.getElementById('streakPill').textContent = `🔥 ${S.streak}-Day Streak`;
+      const streakCount = S.streakDays.length;
+      document.getElementById('streakPill').textContent = `🔥 ${streakCount} Active ${streakCount === 1 ? 'Day' : 'Days'}`;
       document.getElementById('beltStatus').textContent = sy === cy ? '👑 Weekly Belt: Tied' : sy > cy ? '👑 Belt: Samantha (Broncos)' : '👑 Belt: Christian (49ers)';
 
       renderComparison(sy, cy);
 
-      const totalLogs = S.sam.logs + S.chris.logs;
-      document.getElementById('stText').textContent = `${totalLogs} / 25`;
-      document.getElementById('stSplit').textContent = `Sam: ${S.sam.logs} • Chris: ${S.chris.logs}`;
-      setSplitBar('st', S.sam.logs, S.chris.logs, 25);
-      document.getElementById('stMvp').textContent = mvpLabel(S.sam.logs, S.chris.logs, totalLogs >= 25, 50);
+      const samDays = S.sam.activeDays.length;
+      const chrisDays = S.chris.activeDays.length;
+      const totalDays = samDays + chrisDays;
+      document.getElementById('stText').textContent = `${totalDays} / ${TARGETS.st}`;
+      document.getElementById('stSplit').textContent = `Sam: ${samDays}d • Chris: ${chrisDays}d`;
+      setSplitBar('st', samDays, chrisDays, TARGETS.st);
+      document.getElementById('stMvp').textContent = mvpLabel(samDays, chrisDays, totalDays >= TARGETS.st, 50);
 
       const samHp = Math.round(S.sam.steps / 20) + S.sam.chorePts;
       const chrisHp = Math.round(S.chris.steps / 20) + S.chris.chorePts;
       const totalHp = samHp + chrisHp;
-      document.getElementById('hpText').textContent = `${totalHp.toLocaleString()} / 1,000`;
+      document.getElementById('hpText').textContent = `${totalHp.toLocaleString()} / ${TARGETS.hp.toLocaleString()}`;
       document.getElementById('hpSplit').textContent = `Sam: ${samHp} • Chris: ${chrisHp}`;
-      setSplitBar('hp', samHp, chrisHp, 1000);
-      document.getElementById('hpMvp').textContent = mvpLabel(samHp, chrisHp, totalHp >= 1000, 75);
+      setSplitBar('hp', samHp, chrisHp, TARGETS.hp);
+      document.getElementById('hpMvp').textContent = mvpLabel(samHp, chrisHp, totalHp >= TARGETS.hp, 75);
 
       const totalMins = S.sam.mins + S.chris.mins;
-      document.getElementById('swText').textContent = `${totalMins} / 150`;
+      document.getElementById('swText').textContent = `${totalMins} / ${TARGETS.sw}`;
       document.getElementById('swSplit').textContent = `Sam: ${S.sam.mins} • Chris: ${S.chris.mins}`;
-      setSplitBar('sw', S.sam.mins, S.chris.mins, 150);
-      document.getElementById('swMvp').textContent = mvpLabel(S.sam.mins, S.chris.mins, totalMins >= 150, 100);
+      setSplitBar('sw', S.sam.mins, S.chris.mins, TARGETS.sw);
+      document.getElementById('swMvp').textContent = mvpLabel(S.sam.mins, S.chris.mins, totalMins >= TARGETS.sw, 100);
 
       const samMv = getHeroPower(S.sam), chrisMv = getHeroPower(S.chris);
       const totalMv = samMv + chrisMv;
-      document.getElementById('mvText').textContent = `${totalMv.toLocaleString()} / 1,200`;
+      document.getElementById('mvText').textContent = `${totalMv.toLocaleString()} / ${TARGETS.mv.toLocaleString()}`;
       document.getElementById('mvSplit').textContent = `Sam: ${samMv} • Chris: ${chrisMv}`;
-      setSplitBar('mv', samMv, chrisMv, 1200);
-      document.getElementById('mvMvp').textContent = mvpLabel(samMv, chrisMv, totalMv >= 1200, 125);
+      setSplitBar('mv', samMv, chrisMv, TARGETS.mv);
+      document.getElementById('mvMvp').textContent = mvpLabel(samMv, chrisMv, totalMv >= TARGETS.mv, 125);
 
       const samMi = S.sam.steps / 2112, chrisMi = S.chris.steps / 2112;
       const totalMi = samMi + chrisMi;
-      document.getElementById('lotrText').textContent = `${totalMi.toFixed(1)} / 50.0 mi`;
+      document.getElementById('lotrText').textContent = `${totalMi.toFixed(1)} / ${TARGETS.lotr.toFixed(1)} mi`;
       document.getElementById('lotrSplit').textContent = `Sam: ${samMi.toFixed(1)} • Chris: ${chrisMi.toFixed(1)} mi`;
-      setSplitBar('lotr', samMi, chrisMi, 50);
-      document.getElementById('lotrMvp').textContent = mvpLabel(S.sam.steps, S.chris.steps, totalMi >= 50, 150);
+      setSplitBar('lotr', samMi, chrisMi, TARGETS.lotr);
+      document.getElementById('lotrMvp').textContent = mvpLabel(S.sam.steps, S.chris.steps, totalMi >= TARGETS.lotr, 150);
 
       const totalChorePts = S.sam.chorePts + S.chris.chorePts;
       document.getElementById('choreTotalPill').textContent = `${totalChorePts} chore pts`;
-      document.getElementById('choreLog').innerHTML = S.choreLog.map(item =>
-        `<div class="log-item"><span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${item.title}</span><span class="pill">+${item.pts} yds</span></div>`
+      document.getElementById('choreLog').innerHTML = S.choreLog.map((item, idx) =>
+        `<div class="log-item">
+          <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${item.title}${item.date ? ` <span style="color:var(--muted); font-size:10px;">(${item.date})</span>` : ''}</span>
+          <div class="row" style="gap:6px;">
+            <span class="pill">+${item.pts} yds</span>
+            <button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>
+          </div>
+        </div>`
       ).join('') || '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
 
       document.getElementById('historyLog').innerHTML = S.history.map(h =>
