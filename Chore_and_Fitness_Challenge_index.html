@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Broncos vs. 49ers — Chores, Health, Weight &amp; Fandom Hub</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162032;
+      --broncos: #fb4f14;
+      --niners: #aa0000;
+      --gold: #eab308;
+      --teal: #14b8a6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 440px) {
+      .vs-grid { grid-template-columns: 1fr; }
+    }
+
+    .team {
+      background: #0b1120;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 4px solid var(--broncos);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .team.niners { border-top-color: var(--niners); }
+
+    .team:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .team:active { transform: translateY(0); }
+
+    .tap-hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+
+    .big {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 4px 0;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.18);
+      color: #fde047;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill.teal {
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--teal);
+      color: #042f2e;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin: 8px 0;
+    }
+
+    .tab {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0b1120;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: var(--teal);
+      color: #042f2e;
+      border-color: var(--teal);
+    }
+
+    .chore-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 440px) {
+      .chore-grid { grid-template-columns: 1fr; }
+    }
+
+    .chore-btn {
+      text-align: left;
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 9px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .chore-btn:hover { border-color: rgba(20, 184, 166, 0.6); }
+    .chore-btn:active { transform: scale(0.98); }
+
+    .chore-btn span {
+      display: block;
+      font-size: 11px;
+      color: #fde047;
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 4px 0 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch.sam { background: var(--broncos); }
+    .swatch.chris { background: var(--niners); }
+
+    .tracker {
+      margin-top: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .tracker:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .tracker-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .contrib-row {
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Two-color split progress bar */
+    .bar-bg {
+      height: 12px;
+      background: #0b1120;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+      display: flex;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bar-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .bar-seg.sam { background: var(--broncos); }
+    .bar-seg.chris { background: var(--niners); }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+    }
+
+    .breakdown-row:last-child { border-bottom: none; }
+
+    .breakdown-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      margin-top: 6px;
+      border-top: 2px solid var(--gold);
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0b1120;
+      color: var(--text);
+      margin-top: 4px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal.open { display: flex; }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #5eead4;
+      border: 1px solid rgba(20, 184, 166, 0.5);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. Header Card -->
+    <div class="card row">
+      <div>
+        <div style="font-size:16px; font-weight:900;">Rivalry, Chores &amp; Fandom Hub</div>
+        <div style="font-size:12px; color:var(--muted);" id="weekLabel">Week of ... (Auto-resets Mon 12:00 AM)</div>
+      </div>
+      <div class="row" style="gap:6px;">
+        <select id="activePlayer" aria-label="Active player" style="width:auto; margin-top:0; padding:6px 10px; font-size:12px;" onchange="save()">
+          <option value="sam">Samantha</option>
+          <option value="chris">Christian</option>
+        </select>
+        <button class="btn" onclick="openModal()">+ Sync Health</button>
+      </div>
+    </div>
+
+    <!-- 2. Scoreboard Card (Clickable Tiles for Point Breakdown) -->
+    <div class="card">
+      <div class="row">
+        <strong id="beltStatus">👑 Weekly Belt: Tied</strong>
+        <span class="pill" id="streakPill">🔥 0-Day Streak</span>
+      </div>
+      <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+        Scoring: <b>100 steps = 5 yds</b> • <b>1 active min = 10 yds</b> • <b>1 chore pt = 1 yd</b> • <b>1 lb lost = 150 yds</b>
+      </div>
+      <div class="vs-grid">
+        <div class="team" role="button" tabindex="0" onclick="openBreakdown('sam')" title="Tap to view point breakdown">
+          <div style="font-size:12px; font-weight:800; color:#fdba74;">Samantha • Broncos</div>
+          <div class="big" id="samYards">0 yds</div>
+          <div style="font-size:11px; color:var(--muted);" id="samMeta">0 steps • 0 min • 0 chore pts</div>
+          <div style="font-size:11px; color:#fde047; margin-top:2px;" id="samWeight">Weight: 0 lbs lost (+0 yds)</div>
+          <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="samBonus">+0 MVP bonus yds</div>
+          <div class="tap-hint">Tap for breakdown ▸</div>
+        </div>
+        <div class="team niners" role="button" tabindex="0" onclick="openBreakdown('chris')" title="Tap to view point breakdown">
+          <div style="font-size:12px; font-weight:800; color:#fca5a5;">Christian • 49ers</div>
+          <div class="big" id="chrisYards">0 yds</div>
+          <div style="font-size:11px; color:var(--muted);" id="chrisMeta">0 steps • 0 min • 0 chore pts</div>
+          <div style="font-size:11px; color:#fde047; margin-top:2px;" id="chrisWeight">Weight: 0 lbs lost (+0 yds)</div>
+          <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="chrisBonus">+0 MVP bonus yds</div>
+          <div class="tap-hint">Tap for breakdown ▸</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 5 Fandom Progress Trackers with Two-Color Split Bars -->
+    <div class="card">
+      <strong style="display:block; margin-bottom:4px;">Fandom Progress Trackers &amp; Tiered Rewards</strong>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch sam"></span> Samantha (Broncos)</span>
+        <span class="legend-item"><span class="swatch chris"></span> Christian (49ers)</span>
+      </div>
+
+      <!-- Star Trek: 25 logs (+50 yd MVP) -->
+      <div class="tracker">
+        <div class="row" style="font-size:12px;">
+          <span>🖖 <b>Star Trek:</b> Five-Year Mission (25 logs)</span>
+          <span class="pill" id="stText">0 / 25 logs</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-seg sam" id="stBarSam" style="width:0%;"></div>
+          <div class="bar-seg chris" id="stBarChris" style="width:0%;"></div>
+        </div>
+        <div class="contrib-row">
+          <span id="stContrib">Samantha: 0 • Christian: 0</span>
+          <span id="stMvp" style="color:var(--gold);">MVP (+50 yds): —</span>
+        </div>
+        <div class="tracker-meta">
+          <span>Perk: 1 Free Chore Pass / Veto (or solo grocery-pickup pass)</span>
+        </div>
+      </div>
+
+      <!-- Harry Potter: 1,000 pts (+75 yd MVP) -->
+      <div class="tracker">
+        <div class="row" style="font-size:12px;">
+          <span>⚡ <b>Harry Potter:</b> House Cup (1,000 pts)</span>
+          <span class="pill" id="hpText">0 / 1,000 pts</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-seg sam" id="hpBarSam" style="width:0%;"></div>
+          <div class="bar-seg chris" id="hpBarChris" style="width:0%;"></div>
+        </div>
+        <div class="contrib-row">
+          <span id="hpContrib">Samantha: 0 • Christian: 0</span>
+          <span id="hpMvp" style="color:var(--gold);">MVP (+75 yds): —</span>
+        </div>
+        <div class="tracker-meta">
+          <span>Perk: Pick a Favorite Dessert / Snack (on grocery-pickup run)</span>
+        </div>
+      </div>
+
+      <!-- Star Wars: 150 active mins (+100 yd MVP) -->
+      <div class="tracker">
+        <div class="row" style="font-size:12px;">
+          <span>✨ <b>Star Wars:</b> The Kessel Run (150 min)</span>
+          <span class="pill" id="swText">0 / 150 min</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-seg sam" id="swBarSam" style="width:0%;"></div>
+          <div class="bar-seg chris" id="swBarChris" style="width:0%;"></div>
+        </div>
+        <div class="contrib-row">
+          <span id="swContrib">Samantha: 0 • Christian: 0</span>
+          <span id="swMvp" style="color:var(--gold);">MVP (+100 yds): —</span>
+        </div>
+        <div class="tracker-meta">
+          <span>Perk: Movie Night Pick + 30-Minute Back/Shoulder Rub during the movie</span>
+        </div>
+      </div>
+
+      <!-- Marvel: 1,200 Hero Power (+125 yd MVP) -->
+      <div class="tracker">
+        <div class="row" style="font-size:12px;">
+          <span>🦸 <b>Marvel:</b> The Avengers Initiative (1,200 Hero Power)</span>
+          <span class="pill" id="mvText">0 / 1,200</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-seg sam" id="mvBarSam" style="width:0%;"></div>
+          <div class="bar-seg chris" id="mvBarChris" style="width:0%;"></div>
+        </div>
+        <div class="contrib-row">
+          <span id="mvContrib">Samantha: 0 • Christian: 0</span>
+          <span id="mvMvp" style="color:var(--gold);">MVP (+125 yds): —</span>
+        </div>
+        <div class="tracker-meta">
+          <span>Perk: Winner's Choice of Takeout / Treat Night Upgrade</span>
+        </div>
+      </div>
+
+      <!-- Lord of the Rings: 50 mi (+150 yd MVP) -->
+      <div class="tracker">
+        <div class="row" style="font-size:12px;">
+          <span>💍 <b>Lord of the Rings:</b> Walk to Mordor (50 mi)</span>
+          <span class="pill" id="lotrText">0.0 / 50.0 mi</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-seg sam" id="lotrBarSam" style="width:0%;"></div>
+          <div class="bar-seg chris" id="lotrBarChris" style="width:0%;"></div>
+        </div>
+        <div class="contrib-row">
+          <span id="lotrContrib">Samantha: 0.0 mi • Christian: 0.0 mi</span>
+          <span id="lotrMvp" style="color:var(--gold);">MVP (+150 yds): —</span>
+        </div>
+        <div class="tracker-meta">
+          <span>Perk: Takeout / Treat Night (or Surprise Date Night upgrade)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Full Household Chore Board -->
+    <div class="card">
+      <div class="row">
+        <strong>Household Chore Board</strong>
+        <span class="pill" id="choreTotalPill">0 chore pts</span>
+      </div>
+      <div class="tabs" id="catTabs"></div>
+      <div class="chore-grid" id="choreGrid"></div>
+      <div class="row" style="margin-top:8px;">
+        <input id="customChore" placeholder="Custom chore (e.g., Organize garage shelf)" style="flex:2; margin-top:0;" />
+        <input id="customPts" type="number" value="35" min="5" max="250" style="width:76px; margin-top:0;" />
+        <button class="btn" onclick="logCustomChore()">Add</button>
+      </div>
+      <div id="choreLog" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 5. Weekly Winners Log -->
+    <div class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <strong>Weekly Winners Log</strong>
+        <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close &amp; Log Week Now</button>
+      </div>
+      <div id="historyLog"></div>
+    </div>
+
+    <!-- 6. Sunday Forfeit Card -->
+    <div class="card">
+      <div class="row">
+        <span style="font-size:12px;">🎲 <b>Sunday Forfeit:</b> <span id="forfeitText">Loser picks dinners for the next week</span></span>
+        <button class="btn secondary" onclick="cycleForfeit()">Rotate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Health Connect / Manual Sync + Weight Check-In Modal -->
+  <div class="modal" id="syncModal" onclick="handleModalBackdrop(event)">
+    <div class="card" style="width:100%; max-width:400px;">
+      <strong style="font-size:15px;">Sync Samsung Health &amp; Weight Check-In</strong>
+      <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+        Enter today's numbers from Samsung Health, update weight (<b>+150 yds per lb lost</b>), or paste JSON.
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-size:12px;">Steps Today <input type="number" id="stepsInput" value="6500" min="0" /></label>
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-size:12px;">Active Minutes Today <input type="number" id="minsInput" value="30" min="0" /></label>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label style="font-size:12px; flex:1;">Start Weight (lbs) <input type="number" id="startWtInput" step="0.1" placeholder="e.g., 190.0" /></label>
+        <label style="font-size:12px; flex:1;">Current Weight (lbs) <input type="number" id="currWtInput" step="0.1" placeholder="e.g., 188.5" /></label>
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-size:12px;">Optional Health Connect JSON
+          <textarea id="jsonInput" rows="2" placeholder='{"who":"sam","steps":8200,"mins":35,"weight":188.5}'></textarea>
+        </label>
+      </div>
+      <div id="syncError" style="display:none; margin-top:8px; font-size:11px; color:#fca5a5;"></div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" style="flex:1;" onclick="saveSync()">Save &amp; Score</button>
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Point Breakdown Modal -->
+  <div class="modal" id="breakdownModal" onclick="if(event.target === this) closeBreakdown()">
+    <div class="card" style="width:100%; max-width:390px;">
+      <div class="row" style="margin-bottom:8px;">
+        <strong id="bdTitle" style="font-size:15px;">Point Breakdown</strong>
+        <button class="btn secondary" style="padding:4px 9px; font-size:11px;" onclick="closeBreakdown()">Close</button>
+      </div>
+      <div id="bdList"></div>
+      <div class="breakdown-total">
+        <span>Total Yardage</span>
+        <span id="bdTotal" style="color:var(--gold);">0 yds</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Household chore catalog grouped by category
+    const CHORES = {
+      Kitchen: [
+        ['Empty / Load Dishwasher', 30], ['Wipe Counters & Stove', 25],
+        ['Sweep & Mop Kitchen', 45], ['Clean Out Fridge', 60],
+        ['Take Out Trash', 25], ['Meal Prep / Cook Dinner', 55]
+      ],
+      Laundry: [
+        ['Wash & Dry a Load', 30], ['Fold & Put Away Laundry', 45],
+        ['Change Bed Sheets', 40], ['Make Beds', 15],
+        ['Declutter Closet / Dresser', 55], ['Kids Room Reset', 50]
+      ],
+      Living: [
+        ['Vacuum Living Room', 45], ['Dust Surfaces & TV Stand', 30],
+        ['Tidy Couch & Blankets', 15], ['Wipe Windows / Mirrors', 35],
+        ['Clean Bathrooms', 65], ['Scrub Tub / Shower', 60]
+      ],
+      Outdoor: [
+        ['Haul Bins to Curb', 25], ['Sweep Porch / Patio', 30],
+        ['Mow / Yard Work', 75], ['Garage Tidy-Up', 60],
+        ['Wash / Vacuum Car', 55], ['Grocery Run & Unload', 50]
+      ]
+    };
+
+    // All 6 Sunday forfeits in rotation
+    const FORFEITS = [
+      'Loser picks dinners for the next week',
+      'Loser plans a surprise date night',
+      'Loser handles kitchen/trash reset',
+      'Loser has to wear the rival team’s jersey or hoodie on next hangout',
+      'Loser handles the grocery-pickup run solo',
+      'Loser owes a 30-minute back/shoulder rub'
+    ];
+
+    const KEY = 'rivalry_hub_v7';
+    const LEGACY_KEYS = ['rivalry_hub_v6', 'rivalry_hub_v5'];
+
+    // Returns YYYY-MM-DD for the Monday starting the current local week
+    function getMondayKey(date = new Date()) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dayStr = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dayStr}`;
+    }
+
+    function blankPlayer() {
+      return { steps: 0, mins: 0, chorePts: 0, logs: 0, startWt: null, currWt: null };
+    }
+
+    function defaultState() {
+      return {
+        weekKey: getMondayKey(),
+        activePlayer: 'sam',
+        activeCat: 'Kitchen',
+        sam: blankPlayer(),
+        chris: blankPlayer(),
+        choreLog: [],
+        history: [],
+        streak: 0,
+        forfeitIdx: 0
+      };
+    }
+
+    function loadState() {
+      const def = defaultState();
+      try {
+        let raw = localStorage.getItem(KEY);
+        if (!raw) {
+          for (const oldKey of LEGACY_KEYS) {
+            const legacy = localStorage.getItem(oldKey);
+            if (legacy) { raw = legacy; break; }
+          }
+        }
+        const parsed = JSON.parse(raw || 'null');
+        if (!parsed || typeof parsed !== 'object') return def;
+        const merged = Object.assign({}, def, parsed);
+        merged.sam = Object.assign(blankPlayer(), parsed.sam);
+        merged.chris = Object.assign(blankPlayer(), parsed.chris);
+        merged.choreLog = Array.isArray(parsed.choreLog) ? parsed.choreLog : [];
+        merged.history = Array.isArray(parsed.history) ? parsed.history : [];
+        if (!merged.weekKey) merged.weekKey = getMondayKey();
+        if (!CHORES[merged.activeCat]) merged.activeCat = 'Kitchen';
+        return merged;
+      } catch {
+        return def;
+      }
+    }
+
+    let S = loadState();
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getLbsLost(p) {
+      if (p.startWt === null || p.currWt === null) return 0;
+      return Math.max(0, +(p.startWt - p.currWt).toFixed(1));
+    }
+
+    // Marvel Hero Power = base yardage before weight loss / MVP bonuses
+    function getHeroPower(p) {
+      return Math.round(p.steps * 0.05) + p.mins * 10 + p.chorePts;
+    }
+
+    // Returns detailed MVP bonuses for all 5 fandom trackers
+    function getMvpBreakdown() {
+      const totalLogs = S.sam.logs + S.chris.logs;
+      const stWinner = totalLogs >= 25 && S.sam.logs !== S.chris.logs
+        ? (S.sam.logs > S.chris.logs ? 'sam' : 'chris') : null;
+
+      const samHp = Math.round(S.sam.steps / 20) + S.sam.chorePts;
+      const chrisHp = Math.round(S.chris.steps / 20) + S.chris.chorePts;
+      const hpWinner = samHp + chrisHp >= 1000 && samHp !== chrisHp
+        ? (samHp > chrisHp ? 'sam' : 'chris') : null;
+
+      const totalMins = S.sam.mins + S.chris.mins;
+      const swWinner = totalMins >= 150 && S.sam.mins !== S.chris.mins
+        ? (S.sam.mins > S.chris.mins ? 'sam' : 'chris') : null;
+
+      const samMv = getHeroPower(S.sam);
+      const chrisMv = getHeroPower(S.chris);
+      const mvWinner = samMv + chrisMv >= 1200 && samMv !== chrisMv
+        ? (samMv > chrisMv ? 'sam' : 'chris') : null;
+
+      const totalSteps = S.sam.steps + S.chris.steps;
+      const lotrWinner = totalSteps / 2112 >= 50 && S.sam.steps !== S.chris.steps
+        ? (S.sam.steps > S.chris.steps ? 'sam' : 'chris') : null;
+
+      const sam = {
+        st: stWinner === 'sam' ? 50 : 0,
+        hp: hpWinner === 'sam' ? 75 : 0,
+        sw: swWinner === 'sam' ? 100 : 0,
+        mv: mvWinner === 'sam' ? 125 : 0,
+        lotr: lotrWinner === 'sam' ? 150 : 0
+      };
+      const chris = {
+        st: stWinner === 'chris' ? 50 : 0,
+        hp: hpWinner === 'chris' ? 75 : 0,
+        sw: swWinner === 'chris' ? 100 : 0,
+        mv: mvWinner === 'chris' ? 125 : 0,
+        lotr: lotrWinner === 'chris' ? 150 : 0
+      };
+      return {
+        sam,
+        chris,
+        samBonus: sam.st + sam.hp + sam.sw + sam.mv + sam.lotr,
+        chrisBonus: chris.st + chris.hp + chris.sw + chris.mv + chris.lotr
+      };
+    }
+
+    function baseYards(p) {
+      return Math.round(p.steps * 0.05 + p.mins * 10 + p.chorePts + getLbsLost(p) * 150);
+    }
+
+    function archiveCurrentWeek(nextWeekKey) {
+      const { samBonus, chrisBonus } = getMvpBreakdown();
+      const sy = baseYards(S.sam) + samBonus;
+      const cy = baseYards(S.chris) + chrisBonus;
+      if (sy > 0 || cy > 0 || S.choreLog.length > 0) {
+        const winner = sy === cy ? 'Tie' : sy > cy ? 'Samantha (Broncos)' : 'Christian (49ers)';
+        S.history.unshift({ week: S.weekKey, winner, samYds: sy, chrisYds: cy });
+        S.history = S.history.slice(0, 20);
+      }
+      S.weekKey = nextWeekKey;
+      const samCarry = S.sam.currWt;
+      const chrisCarry = S.chris.currWt;
+      S.sam = Object.assign(blankPlayer(), { startWt: samCarry, currWt: samCarry });
+      S.chris = Object.assign(blankPlayer(), { startWt: chrisCarry, currWt: chrisCarry });
+      S.choreLog = [];
+    }
+
+    function checkWeeklyReset() {
+      const currentKey = getMondayKey();
+      if (S.weekKey !== currentKey) {
+        archiveCurrentWeek(currentKey);
+        save();
+        showToast('New week started! Previous week archived.');
+      }
+    }
+
+    function closeAndLogWeek() {
+      archiveCurrentWeek(getMondayKey());
+      save();
+      showToast('Week closed & logged!');
+    }
+
+    function save() {
+      const selectEl = document.getElementById('activePlayer');
+      if (selectEl) S.activePlayer = selectEl.value;
+      try {
+        localStorage.setItem(KEY, JSON.stringify(S));
+      } catch {
+        // Ignore storage quota errors gracefully
+      }
+      render();
+    }
+
+    function openModal() {
+      const who = document.getElementById('activePlayer').value;
+      document.getElementById('startWtInput').value = S[who].startWt !== null ? S[who].startWt : '';
+      document.getElementById('currWtInput').value = S[who].currWt !== null ? S[who].currWt : '';
+      document.getElementById('syncError').style.display = 'none';
+      document.getElementById('syncModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('syncModal').classList.remove('open');
+    }
+
+    function handleModalBackdrop(event) {
+      if (event.target.id === 'syncModal') closeModal();
+    }
+
+    function openBreakdown(who) {
+      const p = S[who];
+      const name = who === 'sam' ? 'Samantha • Broncos' : 'Christian • 49ers';
+      const stepYds = Math.round(p.steps * 0.05);
+      const minYds = Math.round(p.mins * 10);
+      const choreYds = Math.round(p.chorePts);
+      const lbsLost = getLbsLost(p);
+      const weightYds = Math.round(lbsLost * 150);
+      const mvp = getMvpBreakdown()[who];
+
+      const rows = [
+        [`Steps (${p.steps.toLocaleString()} × 0.05)`, `+${stepYds} yds`],
+        [`Active Minutes (${p.mins} × 10)`, `+${minYds} yds`],
+        [`Chores (${p.chorePts} pts)`, `+${choreYds} yds`],
+        [`Weight Lost (${lbsLost} lbs × 150)`, `+${weightYds} yds`],
+        [`🖖 Star Trek MVP`, `+${mvp.st} yds`],
+        [`⚡ Harry Potter MVP`, `+${mvp.hp} yds`],
+        [`✨ Star Wars MVP`, `+${mvp.sw} yds`],
+        [`🦸 Marvel MVP`, `+${mvp.mv} yds`],
+        [`💍 Lord of the Rings MVP`, `+${mvp.lotr} yds`]
+      ];
+
+      const total = stepYds + minYds + choreYds + weightYds + mvp.st + mvp.hp + mvp.sw + mvp.mv + mvp.lotr;
+      document.getElementById('bdTitle').textContent = `${name} Breakdown`;
+      document.getElementById('bdList').innerHTML = rows.map(([label, val]) =>
+        `<div class="breakdown-row"><span>${escapeHtml(label)}</span><strong style="color:${val === '+0 yds' ? 'var(--muted)' : '#5eead4'};">${val}</strong></div>`
+      ).join('');
+      document.getElementById('bdTotal').textContent = `${total.toLocaleString()} yds`;
+      document.getElementById('breakdownModal').classList.add('open');
+    }
+
+    function closeBreakdown() {
+      document.getElementById('breakdownModal').classList.remove('open');
+    }
+
+    function saveSync() {
+      let who = document.getElementById('activePlayer').value;
+      let steps = Math.max(0, +document.getElementById('stepsInput').value || 0);
+      let mins = Math.max(0, +document.getElementById('minsInput').value || 0);
+      const startVal = document.getElementById('startWtInput').value.trim();
+      const currVal = document.getElementById('currWtInput').value.trim();
+      let startWt = startVal !== '' && !Number.isNaN(+startVal) ? +startVal : null;
+      let currWt = currVal !== '' && !Number.isNaN(+currVal) ? +currVal : null;
+
+      const errEl = document.getElementById('syncError');
+      errEl.style.display = 'none';
+
+      const rawJson = document.getElementById('jsonInput').value.trim();
+      if (rawJson) {
+        try {
+          const parsed = JSON.parse(rawJson);
+          if (parsed.who === 'sam' || parsed.who === 'chris') who = parsed.who;
+          if (typeof parsed.steps === 'number') steps = Math.max(0, parsed.steps);
+          if (typeof parsed.mins === 'number') mins = Math.max(0, parsed.mins);
+          if (typeof parsed.weight === 'number') currWt = parsed.weight;
+        } catch {
+          errEl.textContent = 'Invalid JSON format. Example: {"who":"sam","steps":8200,"mins":35,"weight":188.5}';
+          errEl.style.display = 'block';
+          return;
+        }
+      }
+
+      S[who].steps += steps;
+      S[who].mins += mins;
+      if (startWt !== null) S[who].startWt = startWt;
+      if (currWt !== null) {
+        if (S[who].startWt === null) S[who].startWt = currWt;
+        S[who].currWt = currWt;
+      }
+      S[who].logs += 1;
+      if (steps >= 5000 || mins >= 20) S.streak++;
+
+      document.getElementById('jsonInput').value = '';
+      closeModal();
+      save();
+      showToast(`Synced for ${who === 'sam' ? 'Samantha' : 'Christian'}!`);
+    }
+
+    function logChore(title, pts) {
+      const who = document.getElementById('activePlayer').value;
+      const cleanPts = Math.max(5, Math.min(500, +pts || 0));
+      S[who].chorePts += cleanPts;
+      S[who].logs += 1;
+      S.choreLog.unshift({ who, title, pts: cleanPts });
+      S.choreLog = S.choreLog.slice(0, 8);
+      save();
+      showToast(`Logged ${title} (+${cleanPts} yds)`);
+    }
+
+    function logCustomChore() {
+      const titleInput = document.getElementById('customChore');
+      const ptsInput = document.getElementById('customPts');
+      const title = titleInput.value.trim();
+      const pts = +ptsInput.value || 0;
+      if (!title || pts <= 0) return;
+      logChore(title, pts);
+      titleInput.value = '';
+    }
+
+    function selectCategory(cat) {
+      S.activeCat = cat;
+      save();
+    }
+
+    function cycleForfeit() {
+      S.forfeitIdx = (S.forfeitIdx + 1) % FORFEITS.length;
+      save();
+    }
+
+    function mvpLabel(samVal, chrisVal, achieved, bonusPts) {
+      if (samVal === 0 && chrisVal === 0) return `MVP (+${bonusPts} yds): —`;
+      if (samVal === chrisVal) return `MVP (+${bonusPts} yds): Tied`;
+      const leader = samVal > chrisVal ? 'Samantha' : 'Christian';
+      return achieved ? `👑 MVP: ${leader} (+${bonusPts} yds)` : `Leading (+${bonusPts} yds): ${leader}`;
+    }
+
+    // Updates a two-color split progress bar so Samantha + Christian fill proportionally up to 100%
+    function setSplitBar(samId, chrisId, samVal, chrisVal, goal) {
+      const total = samVal + chrisVal;
+      const scale = total > goal ? total : goal;
+      const samPct = scale > 0 ? (samVal / scale) * 100 : 0;
+      const chrisPct = scale > 0 ? (chrisVal / scale) * 100 : 0;
+      document.getElementById(samId).style.width = `${samPct}%`;
+      document.getElementById(chrisId).style.width = `${chrisPct}%`;
+    }
+
+    function renderChores() {
+      document.getElementById('catTabs').innerHTML = Object.keys(CHORES).map(cat =>
+        `<button class="tab ${S.activeCat === cat ? 'active' : ''}" onclick="selectCategory('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>`
+      ).join('');
+
+      document.getElementById('choreGrid').innerHTML = CHORES[S.activeCat].map(([name, pts]) => {
+        const safeName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<button class="chore-btn" onclick="logChore('${safeName}', ${pts})">${escapeHtml(name)}<span>+${pts} pts = +${pts} yds</span></button>`;
+      }).join('');
+    }
+
+    function render() {
+      document.getElementById('weekLabel').textContent = `Week of ${S.weekKey} (Auto-resets Mon 12:00 AM)`;
+      document.getElementById('activePlayer').value = S.activePlayer;
+
+      const { samBonus, chrisBonus } = getMvpBreakdown();
+      const sy = baseYards(S.sam) + samBonus;
+      const cy = baseYards(S.chris) + chrisBonus;
+      const samLost = getLbsLost(S.sam);
+      const chrisLost = getLbsLost(S.chris);
+
+      document.getElementById('samYards').textContent = `${sy.toLocaleString()} yds`;
+      document.getElementById('chrisYards').textContent = `${cy.toLocaleString()} yds`;
+      document.getElementById('samMeta').textContent = `${S.sam.steps.toLocaleString()} steps • ${S.sam.mins} min • ${S.sam.chorePts} chore pts`;
+      document.getElementById('chrisMeta').textContent = `${S.chris.steps.toLocaleString()} steps • ${S.chris.mins} min • ${S.chris.chorePts} chore pts`;
+      document.getElementById('samWeight').textContent = `Weight: ${samLost} lbs lost (+${Math.round(samLost * 150)} yds)`;
+      document.getElementById('chrisWeight').textContent = `Weight: ${chrisLost} lbs lost (+${Math.round(chrisLost * 150)} yds)`;
+      document.getElementById('samBonus').textContent = `+${samBonus} MVP bonus yds`;
+      document.getElementById('chrisBonus').textContent = `+${chrisBonus} MVP bonus yds`;
+      document.getElementById('streakPill').textContent = `🔥 ${S.streak}-Day Streak`;
+      document.getElementById('beltStatus').textContent =
+        sy === cy ? '👑 Weekly Belt: Tied' :
+        sy > cy ? '👑 Belt: Samantha (Broncos)' :
+        '👑 Belt: Christian (49ers)';
+
+      // 1. Star Trek: Five-Year Mission (25 logs) — MVP +50 yds
+      const totalLogs = S.sam.logs + S.chris.logs;
+      document.getElementById('stText').textContent = `${totalLogs} / 25 logs`;
+      setSplitBar('stBarSam', 'stBarChris', S.sam.logs, S.chris.logs, 25);
+      document.getElementById('stContrib').textContent = `Samantha: ${S.sam.logs} • Christian: ${S.chris.logs}`;
+      document.getElementById('stMvp').textContent = mvpLabel(S.sam.logs, S.chris.logs, totalLogs >= 25, 50);
+
+      // 2. Harry Potter: House Cup (1,000 pts = steps/20 + chorePts) — MVP +75 yds
+      const samHp = Math.round(S.sam.steps / 20) + S.sam.chorePts;
+      const chrisHp = Math.round(S.chris.steps / 20) + S.chris.chorePts;
+      const totalHp = samHp + chrisHp;
+      document.getElementById('hpText').textContent = `${totalHp.toLocaleString()} / 1,000 pts`;
+      setSplitBar('hpBarSam', 'hpBarChris', samHp, chrisHp, 1000);
+      document.getElementById('hpContrib').textContent = `Samantha: ${samHp.toLocaleString()} • Christian: ${chrisHp.toLocaleString()}`;
+      document.getElementById('hpMvp').textContent = mvpLabel(samHp, chrisHp, totalHp >= 1000, 75);
+
+      // 3. Star Wars: The Kessel Run (150 active mins) — MVP +100 yds
+      const totalMins = S.sam.mins + S.chris.mins;
+      document.getElementById('swText').textContent = `${totalMins} / 150 min`;
+      setSplitBar('swBarSam', 'swBarChris', S.sam.mins, S.chris.mins, 150);
+      document.getElementById('swContrib').textContent = `Samantha: ${S.sam.mins} • Christian: ${S.chris.mins}`;
+      document.getElementById('swMvp').textContent = mvpLabel(S.sam.mins, S.chris.mins, totalMins >= 150, 100);
+
+      // 4. Marvel: The Avengers Initiative (1,200 Hero Power = base yds before weight/MVP) — MVP +125 yds
+      const samMv = getHeroPower(S.sam);
+      const chrisMv = getHeroPower(S.chris);
+      const totalMv = samMv + chrisMv;
+      document.getElementById('mvText').textContent = `${totalMv.toLocaleString()} / 1,200`;
+      setSplitBar('mvBarSam', 'mvBarChris', samMv, chrisMv, 1200);
+      document.getElementById('mvContrib').textContent = `Samantha: ${samMv.toLocaleString()} • Christian: ${chrisMv.toLocaleString()}`;
+      document.getElementById('mvMvp').textContent = mvpLabel(samMv, chrisMv, totalMv >= 1200, 125);
+
+      // 5. Lord of the Rings: Walk to Mordor (50 mi = totalSteps / 2112) — MVP +150 yds
+      const samMi = S.sam.steps / 2112;
+      const chrisMi = S.chris.steps / 2112;
+      const totalMi = samMi + chrisMi;
+      document.getElementById('lotrText').textContent = `${totalMi.toFixed(1)} / 50.0 mi`;
+      setSplitBar('lotrBarSam', 'lotrBarChris', samMi, chrisMi, 50);
+      document.getElementById('lotrContrib').textContent = `Samantha: ${samMi.toFixed(1)} mi • Christian: ${chrisMi.toFixed(1)} mi`;
+      document.getElementById('lotrMvp').textContent = mvpLabel(S.sam.steps, S.chris.steps, totalMi >= 50, 150);
+
+      // Chore total & recent log
+      const totalChorePts = S.sam.chorePts + S.chris.chorePts;
+      document.getElementById('choreTotalPill').textContent = `${totalChorePts} chore pts`;
+      document.getElementById('choreLog').innerHTML = S.choreLog.map(item =>
+        `<div class="log-item"><span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${escapeHtml(item.title)}</span><span class="pill">+${item.pts} yds</span></div>`
+      ).join('') || '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
+
+      // Weekly Winners Log
+      document.getElementById('historyLog').innerHTML = S.history.map(h =>
+        `<div class="log-item"><span><b>${escapeHtml(h.week)}</b> • ${escapeHtml(h.winner)}</span><span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span></div>`
+      ).join('') || '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
+
+      document.getElementById('forfeitText').textContent = FORFEITS[S.forfeitIdx % FORFEITS.length];
+      renderChores();
+    }
+
+    // Boot: verify weekly reset immediately, check every minute while open, and render
+    checkWeeklyReset();
+    setInterval(checkWeeklyReset, 60000);
+    render();
+  </script>
+</body>
+</html>
