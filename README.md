@@ -1,2 +1,0 @@
-# Rivalry-Tracker
-Rivalry Tracker
