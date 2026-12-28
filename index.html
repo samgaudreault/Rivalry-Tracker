@@ -67,14 +67,15 @@
   .chore-btn span { display: block; font-size: 11px; color: #fde047; margin-top: 2px; }
   .tracker { margin-top: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
   .tracker:last-of-type { border-bottom: none; padding-bottom: 0; }
+  .tracker-sub { font-size: 10px; color: #cbd5e1; margin-top: 2px; }
   .tracker-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   .bar-bg { height: 12px; background: #0b1120; border-radius: 999px; overflow: hidden; margin-top: 5px; display: flex; }
   .bar-seg { height: 100%; transition: width 0.3s; }
-  .log-item, .breakdown-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  .log-item, .breakdown-row, .guide-row {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
   }
-  .log-item:last-child, .breakdown-row:last-child { border-bottom: none; }
+  .log-item:last-child, .breakdown-row:last-child, .guide-row:last-child { border-bottom: none; }
   .breakdown-total {
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; margin-top: 6px; border-top: 2px solid var(--gold);
@@ -162,8 +163,9 @@
       <div class="tracker">
         <div class="row" style="font-size:12px;">
           <span>🖖 <b>Star Trek:</b> Five-Year Mission (60 active days)</span>
-          <span class="pill" id="stText">0 / 60</span>
+          <span class="pill" id="stText">0 / 60 days</span>
         </div>
+        <div class="tracker-sub">Measured by: <b>1 unique active day</b> per calendar date with a chore or health sync • MVP at 60+ days</div>
         <div class="bar-bg">
           <div class="bar-seg" id="stSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="stChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -178,8 +180,9 @@
       <div class="tracker">
         <div class="row" style="font-size:12px;">
           <span>⚡ <b>Harry Potter:</b> House Cup (4,500 pts)</span>
-          <span class="pill" id="hpText">0 / 4,500</span>
+          <span class="pill" id="hpText">0 / 4,500 pts</span>
         </div>
+        <div class="tracker-sub">Measured by: <b>Steps ÷ 20 + Chore Pts</b> (1,000 steps = 50 pts; 1 chore pt = 1 pt) • MVP at 4,500+ pts</div>
         <div class="bar-bg">
           <div class="bar-seg" id="hpSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="hpChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -194,8 +197,9 @@
       <div class="tracker">
         <div class="row" style="font-size:12px;">
           <span>✨ <b>Star Wars:</b> The Kessel Run (600 min)</span>
-          <span class="pill" id="swText">0 / 600</span>
+          <span class="pill" id="swText">0 / 600 min</span>
         </div>
+        <div class="tracker-sub">Measured by: <b>Active Minutes</b> logged (1 min = 1 unit; 10 yds each) • MVP at 600+ min</div>
         <div class="bar-bg">
           <div class="bar-seg" id="swSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="swChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -210,8 +214,9 @@
       <div class="tracker">
         <div class="row" style="font-size:12px;">
           <span>🛡️ <b>Marvel:</b> Avengers Initiative (6,500 power)</span>
-          <span class="pill" id="mvText">0 / 6,500</span>
+          <span class="pill" id="mvText">0 / 6,500 pwr</span>
         </div>
+        <div class="tracker-sub">Measured by: <b>Hero Power</b> (Steps × 0.05 + Active Min × 10 + Chore Pts) • MVP at 6,500+ pwr</div>
         <div class="bar-bg">
           <div class="bar-seg" id="mvSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="mvChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -228,6 +233,7 @@
           <span>💍 <b>Lord of the Rings:</b> Walk to Mordor (100 mi)</span>
           <span class="pill" id="lotrText">0.0 / 100.0 mi</span>
         </div>
+        <div class="tracker-sub">Measured by: <b>Steps ÷ 2,112</b> (approx. 1 mi per 2,112 steps) • MVP at 100+ mi</div>
         <div class="bar-bg">
           <div class="bar-seg" id="lotrSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="lotrChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -267,6 +273,42 @@
       <div class="row">
         <span style="font-size:12px;">🎲 <b>Sunday Forfeit:</b> <span id="forfeitText">Loser picks dinners for the next week</span></span>
         <button class="btn secondary" onclick="cycleForfeit()">Rotate</button>
+      </div>
+    </div>
+
+    <!-- Bottom Guide: How Everything Is Earned -->
+    <div class="card">
+      <strong style="display:block; margin-bottom:4px;">📖 How Points, Days & Trackers Are Earned</strong>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
+        Base yardage comes from health, chores, and weight loss; MVP bonuses unlock once a combined tracker hits its goal and one player leads.
+      </div>
+      <div class="guide-row">
+        <span><b>Base Yardage Rates</b></span>
+        <span style="text-align:right; color:#cbd5e1;">100 steps = 5 yds • 1 min = 10 yds • 1 chore pt = 1 yd • 1 lb lost = 150 yds</span>
+      </div>
+      <div class="guide-row">
+        <span><b>Active Days Pill</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Unique local dates with a sync of 5,000+ steps or 20+ active min</span>
+      </div>
+      <div class="guide-row">
+        <span><b>🖖 Star Trek</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Unique active days (any chore or sync) • Goal: 60d • MVP: +50 yds</span>
+      </div>
+      <div class="guide-row">
+        <span><b>⚡ Harry Potter</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Steps ÷ 20 + Chore Pts • Goal: 4,500 • MVP: +75 yds</span>
+      </div>
+      <div class="guide-row">
+        <span><b>✨ Star Wars</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Active Minutes • Goal: 600 min • MVP: +100 yds</span>
+      </div>
+      <div class="guide-row">
+        <span><b>🛡️ Marvel</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Steps×0.05 + Min×10 + Chore Pts • Goal: 6,500 • MVP: +125 yds</span>
+      </div>
+      <div class="guide-row">
+        <span><b>💍 Lord of the Rings</b></span>
+        <span style="text-align:right; color:#cbd5e1;">Steps ÷ 2,112 miles • Goal: 100 mi • MVP: +150 yds</span>
       </div>
     </div>
   </div>
@@ -704,7 +746,7 @@
           <div>Steps: ${S.chris.steps.toLocaleString()} (${fmtDelta(S.chris.steps, prev.chrisStats.steps)})</div>
           <div>Active Min: ${S.chris.mins} (${fmtDelta(S.chris.mins, prev.chrisStats.mins)})</div>
           <div>Chores: ${S.chris.chorePts} (${fmtDelta(S.chris.chorePts, prev.chrisStats.chorePts)})</div>
-          <div>Lost: ${getLbsLost(S.chris)} lb (${fmtDelta(getLbsLost(S.chris), prev.chrisStats.lbsLost || 0, ' lb')})</div>
+          <div>Lost: ${getLbsLost(S.chris)} lb (${fmtDelta(getLbsLost(S.chris), prev.samStats.lbsLost || 0, ' lb')})</div>
         </div>
       `;
     }
@@ -750,7 +792,7 @@
       const samDays = S.sam.activeDays.length;
       const chrisDays = S.chris.activeDays.length;
       const totalDays = samDays + chrisDays;
-      document.getElementById('stText').textContent = `${totalDays} / ${TARGETS.st}`;
+      document.getElementById('stText').textContent = `${totalDays} / ${TARGETS.st} days`;
       document.getElementById('stSplit').textContent = `Sam: ${samDays}d • Chris: ${chrisDays}d`;
       setSplitBar('st', samDays, chrisDays, TARGETS.st);
       document.getElementById('stMvp').textContent = mvpLabel(samDays, chrisDays, totalDays >= TARGETS.st, 50);
@@ -758,20 +800,20 @@
       const samHp = Math.round(S.sam.steps / 20) + S.sam.chorePts;
       const chrisHp = Math.round(S.chris.steps / 20) + S.chris.chorePts;
       const totalHp = samHp + chrisHp;
-      document.getElementById('hpText').textContent = `${totalHp.toLocaleString()} / ${TARGETS.hp.toLocaleString()}`;
+      document.getElementById('hpText').textContent = `${totalHp.toLocaleString()} / ${TARGETS.hp.toLocaleString()} pts`;
       document.getElementById('hpSplit').textContent = `Sam: ${samHp} • Chris: ${chrisHp}`;
       setSplitBar('hp', samHp, chrisHp, TARGETS.hp);
       document.getElementById('hpMvp').textContent = mvpLabel(samHp, chrisHp, totalHp >= TARGETS.hp, 75);
 
       const totalMins = S.sam.mins + S.chris.mins;
-      document.getElementById('swText').textContent = `${totalMins} / ${TARGETS.sw}`;
+      document.getElementById('swText').textContent = `${totalMins} / ${TARGETS.sw} min`;
       document.getElementById('swSplit').textContent = `Sam: ${S.sam.mins} • Chris: ${S.chris.mins}`;
       setSplitBar('sw', S.sam.mins, S.chris.mins, TARGETS.sw);
       document.getElementById('swMvp').textContent = mvpLabel(S.sam.mins, S.chris.mins, totalMins >= TARGETS.sw, 100);
 
       const samMv = getHeroPower(S.sam), chrisMv = getHeroPower(S.chris);
       const totalMv = samMv + chrisMv;
-      document.getElementById('mvText').textContent = `${totalMv.toLocaleString()} / ${TARGETS.mv.toLocaleString()}`;
+      document.getElementById('mvText').textContent = `${totalMv.toLocaleString()} / ${TARGETS.mv.toLocaleString()} pwr`;
       document.getElementById('mvSplit').textContent = `Sam: ${samMv} • Chris: ${chrisMv}`;
       setSplitBar('mv', samMv, chrisMv, TARGETS.mv);
       document.getElementById('mvMvp').textContent = mvpLabel(samMv, chrisMv, totalMv >= TARGETS.mv, 125);
