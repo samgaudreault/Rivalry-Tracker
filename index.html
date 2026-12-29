@@ -456,7 +456,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v14';
+    const KEY = 'rivalry_hub_v15';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -495,7 +495,8 @@
       choreLog: [],
       history: [],
       streakDays: [],
-      forfeitIdx: 0
+      forfeitIdx: 0,
+      _shiftedMon20261228: false
     };
 
     function ensureDayEntry(state, dateKey) {
@@ -582,6 +583,22 @@
         });
       }
 
+      // One-time shift: move mis-seeded Tue 2026-12-29 numbers back to Mon 2026-12-28
+      if (merged.weekKey === '2026-12-28' && !merged._shiftedMon20261228) {
+        const mon = merged.daily['2026-12-28'] || { sam: blankDay(), chris: blankDay() };
+        const tue = merged.daily['2026-12-29'];
+        if (tue) {
+          ['sam', 'chris'].forEach(who => {
+            mon[who].steps = Math.max(0, (+mon[who].steps || 0) + (+tue[who].steps || 0));
+            mon[who].mins = Math.max(0, (+mon[who].mins || 0) + (+tue[who].mins || 0));
+            mon[who].chorePts = Math.max(0, (+mon[who].chorePts || 0) + (+tue[who].chorePts || 0));
+          });
+          merged.daily['2026-12-28'] = mon;
+          merged.daily['2026-12-29'] = { sam: blankDay(), chris: blankDay() };
+        }
+        merged._shiftedMon20261228 = true;
+      }
+
       recalcTotalsFromDaily(merged);
       return merged;
     }
@@ -629,10 +646,14 @@
 
         if (error) throw error;
         if (data && data.payload && Object.keys(data.payload).length > 0) {
+          const hadShiftFlag = Boolean(data.payload._shiftedMon20261228);
           isRemoteApplying = true;
           S = hydrateState(data.payload);
           localStorage.setItem(KEY, JSON.stringify(S));
           isRemoteApplying = false;
+          if (!hadShiftFlag && S._shiftedMon20261228) {
+            await pushToCloud();
+          }
         } else if (hasAnyProgress(S)) {
           await pushToCloud();
         }
