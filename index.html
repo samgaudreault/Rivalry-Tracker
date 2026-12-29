@@ -77,11 +77,14 @@
     padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
   }
   .log-item:last-child, .breakdown-row:last-child, .guide-row:last-child { border-bottom: none; }
-  .history-row { cursor: pointer; border-radius: 8px; padding: 7px 6px; }
-  .history-row:hover { background: rgba(255,255,255,0.04); }
+  .history-entry { padding: 7px 6px; border-radius: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .history-entry:last-child { border-bottom: none; }
+  .history-row { cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12px; }
+  .history-row:hover { background: rgba(255,255,255,0.04); border-radius: 8px; }
+  .history-forfeit { font-size: 11px; color: #fde047; margin-top: 3px; }
   .history-detail {
     background: #0b1120; border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 8px; margin: 4px 0 8px; font-size: 11px;
+    border-radius: 10px; padding: 8px; margin: 6px 0 4px; font-size: 11px;
   }
   .breakdown-total {
     display: flex; justify-content: space-between; align-items: center;
@@ -262,10 +265,10 @@
 
       <div class="tracker">
         <div class="row" style="font-size:12px;">
-          <span>🛡️ <b>Marvel:</b> Avengers Initiative (6,500 power)</span>
-          <span class="pill" id="mvText">0 / 6,500 pwr</span>
+          <span>🛡️ <b>Marvel:</b> Avengers Initiative (15,000 power)</span>
+          <span class="pill" id="mvText">0 / 15,000 pwr</span>
         </div>
-        <div class="tracker-sub">Measured by: <b>Hero Power</b> (Steps × 0.05 + Active Min × 10 + Chore Pts) • MVP at 6,500+ pwr</div>
+        <div class="tracker-sub">Measured by: <b>Hero Power</b> (Steps × 0.05 + Active Min × 10 + Chore Pts) • MVP at 15,000+ pwr</div>
         <div class="bar-bg">
           <div class="bar-seg" id="mvSamBar" style="width:0%; background:var(--broncos);"></div>
           <div class="bar-seg" id="mvChrisBar" style="width:0%; background:var(--niners);"></div>
@@ -315,7 +318,7 @@
         <strong>Weekly Winners Log</strong>
         <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close &amp; Log Week Now</button>
       </div>
-      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Tap any archived week to expand its Mon–Sun daily breakdown.</div>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Includes each week's Sunday forfeit. Tap any archived week to expand its Mon–Sun daily breakdown.</div>
       <div id="historyLog"></div>
     </div>
 
@@ -353,7 +356,7 @@
       </div>
       <div class="guide-row">
         <span><b>🛡️ Marvel</b></span>
-        <span style="text-align:right; color:#cbd5e1;">Steps×0.05 + Min×10 + Chore Pts • Goal: 6,500 • MVP: +125 yds</span>
+        <span style="text-align:right; color:#cbd5e1;">Steps×0.05 + Min×10 + Chore Pts • Goal: 15,000 • MVP: +125 yds</span>
       </div>
       <div class="guide-row">
         <span><b>💍 Lord of the Rings</b></span>
@@ -424,7 +427,7 @@
     const ROOM_ID = 'broncos-49ers-hub';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const TARGETS = { st: 60, hp: 4500, sw: 600, mv: 6500, lotr: 100 };
+    const TARGETS = { st: 60, hp: 4500, sw: 600, mv: 15000, lotr: 100 };
 
     const CHORES = {
       Kitchen: [
@@ -456,7 +459,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v15';
+    const KEY = 'rivalry_hub_v16';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -495,8 +498,7 @@
       choreLog: [],
       history: [],
       streakDays: [],
-      forfeitIdx: 0,
-      _shiftedMon20261228: false
+      forfeitIdx: 0
     };
 
     function ensureDayEntry(state, dateKey) {
@@ -583,22 +585,6 @@
         });
       }
 
-      // One-time shift: move mis-seeded Tue 2026-12-29 numbers back to Mon 2026-12-28
-      if (merged.weekKey === '2026-12-28' && !merged._shiftedMon20261228) {
-        const mon = merged.daily['2026-12-28'] || { sam: blankDay(), chris: blankDay() };
-        const tue = merged.daily['2026-12-29'];
-        if (tue) {
-          ['sam', 'chris'].forEach(who => {
-            mon[who].steps = Math.max(0, (+mon[who].steps || 0) + (+tue[who].steps || 0));
-            mon[who].mins = Math.max(0, (+mon[who].mins || 0) + (+tue[who].mins || 0));
-            mon[who].chorePts = Math.max(0, (+mon[who].chorePts || 0) + (+tue[who].chorePts || 0));
-          });
-          merged.daily['2026-12-28'] = mon;
-          merged.daily['2026-12-29'] = { sam: blankDay(), chris: blankDay() };
-        }
-        merged._shiftedMon20261228 = true;
-      }
-
       recalcTotalsFromDaily(merged);
       return merged;
     }
@@ -646,14 +632,10 @@
 
         if (error) throw error;
         if (data && data.payload && Object.keys(data.payload).length > 0) {
-          const hadShiftFlag = Boolean(data.payload._shiftedMon20261228);
           isRemoteApplying = true;
           S = hydrateState(data.payload);
           localStorage.setItem(KEY, JSON.stringify(S));
           isRemoteApplying = false;
-          if (!hadShiftFlag && S._shiftedMon20261228) {
-            await pushToCloud();
-          }
         } else if (hasAnyProgress(S)) {
           await pushToCloud();
         }
@@ -776,8 +758,9 @@
       const cy = baseYards(S.chris) + chrisBonus;
       if (sy > 0 || cy > 0 || S.choreLog.length > 0) {
         const winner = sy === cy ? 'Tie' : sy > cy ? 'Samantha (Broncos)' : 'Christian (49ers)';
+        const forfeit = FORFEITS[S.forfeitIdx] || FORFEITS[0];
         S.history.unshift({
-          week: S.weekKey, winner, samYds: sy, chrisYds: cy,
+          week: S.weekKey, winner, samYds: sy, chrisYds: cy, forfeit,
           samStats: { ...S.sam, lbsLost: getLbsLost(S.sam) },
           chrisStats: { ...S.chris, lbsLost: getLbsLost(S.chris) },
           daily: snapshotWeekDaily(S.weekKey, S.daily)
@@ -1080,6 +1063,10 @@
       `;
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function renderHistory() {
       const container = document.getElementById('historyLog');
       if (!S.history.length) {
@@ -1089,6 +1076,7 @@
       container.innerHTML = S.history.map(h => {
         const isOpen = expandedHistoryWeeks.has(h.week);
         const days = getWeekDates(h.week);
+        const forfeitLabel = h.forfeit ? escapeHtml(h.forfeit) : 'Not recorded (prior archive)';
         const detailHtml = isOpen
           ? `<div class="history-detail">
               <table class="daily-table" style="margin-top:0;">
@@ -1111,11 +1099,14 @@
             </div>`
           : '';
         return `
-          <div class="log-item history-row" onclick="toggleHistoryDetail('${h.week}')">
-            <span><b>${h.week}</b> • ${h.winner} ${isOpen ? '▾' : '▸'}</span>
-            <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
+          <div class="history-entry">
+            <div class="history-row" onclick="toggleHistoryDetail('${h.week}')">
+              <span><b>${h.week}</b> • ${escapeHtml(h.winner)} ${isOpen ? '▾' : '▸'}</span>
+              <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
+            </div>
+            <div class="history-forfeit">🎲 Forfeit: ${forfeitLabel}</div>
+            ${detailHtml}
           </div>
-          ${detailHtml}
         `;
       }).join('');
     }
@@ -1205,7 +1196,7 @@
           ? `<span class="pill locked" title="Past days are locked">🔒</span>`
           : `<button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>`;
         return `<div class="log-item">
-          <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${item.title}${item.date ? ` <span style="color:var(--muted); font-size:10px;">(${item.date})</span>` : ''}</span>
+          <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${escapeHtml(item.title)}${item.date ? ` <span style="color:var(--muted); font-size:10px;">(${item.date})</span>` : ''}</span>
           <div class="row" style="gap:6px;">
             <span class="pill">+${item.pts} yds</span>
             ${actionBtn}
