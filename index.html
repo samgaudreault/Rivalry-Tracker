@@ -456,7 +456,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v13';
+    const KEY = 'rivalry_hub_v14';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -543,20 +543,45 @@
       if (!merged.weekKey) merged.weekKey = getMondayKey();
       merged.daily = (merged.daily && typeof merged.daily === 'object') ? merged.daily : {};
 
-      if (Object.keys(merged.daily).length === 0 && (
-        merged.sam.steps > 0 || merged.sam.mins > 0 || merged.sam.chorePts > 0 ||
-        merged.chris.steps > 0 || merged.chris.mins > 0 || merged.chris.chorePts > 0
-      )) {
-        const todayKey = getLocalDateKey();
-        merged.daily[todayKey] = {
-          sam: { steps: merged.sam.steps, mins: merged.sam.mins, chorePts: merged.sam.chorePts },
-          chris: { steps: merged.chris.steps, mins: merged.chris.mins, chorePts: merged.chris.chorePts }
-        };
-      }
-
       merged.choreLog = Array.isArray(merged.choreLog)
         ? merged.choreLog.filter(item => !item.date || item.date >= merged.weekKey)
         : [];
+
+      const weekDates = getWeekDates(merged.weekKey);
+      const validWeekKeys = new Set(weekDates.map(d => d.key));
+      const normalizedDaily = {};
+      Object.entries(merged.daily).forEach(([dateKey, entry]) => {
+        const cleanKey = String(dateKey).slice(0, 10);
+        if (!validWeekKeys.has(cleanKey) || !entry) return;
+        normalizedDaily[cleanKey] = {
+          sam: Object.assign(blankDay(), entry.sam || {}),
+          chris: Object.assign(blankDay(), entry.chris || {})
+        };
+      });
+      merged.daily = normalizedDaily;
+
+      if (Object.keys(merged.daily).length === 0) {
+        const choreByDay = { sam: {}, chris: {} };
+        merged.choreLog.forEach(item => {
+          const dk = (item.date && validWeekKeys.has(item.date)) ? item.date : getLocalDateKey();
+          const who = item.who === 'chris' ? 'chris' : 'sam';
+          choreByDay[who][dk] = (choreByDay[who][dk] || 0) + Math.max(0, +item.pts || 0);
+        });
+
+        const fallbackDayKey = validWeekKeys.has(getLocalDateKey()) ? getLocalDateKey() : weekDates[0].key;
+        ['sam', 'chris'].forEach(who => {
+          const loggedChores = Object.values(choreByDay[who]).reduce((a, b) => a + b, 0);
+          const unattributedChores = Math.max(0, (merged[who].chorePts || 0) - loggedChores);
+          Object.entries(choreByDay[who]).forEach(([dk, pts]) => {
+            ensureDayEntry(merged, dk)[who].chorePts += pts;
+          });
+          const targetEntry = ensureDayEntry(merged, fallbackDayKey)[who];
+          targetEntry.steps += Math.max(0, +merged[who].steps || 0);
+          targetEntry.mins += Math.max(0, +merged[who].mins || 0);
+          targetEntry.chorePts += unattributedChores;
+        });
+      }
+
       recalcTotalsFromDaily(merged);
       return merged;
     }
