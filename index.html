@@ -43,6 +43,7 @@
   }
   .pill.teal { background: rgba(20,184,166,0.18); color: #5eead4; }
   .pill.sync { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .pill.locked { background: rgba(148,163,184,0.16); color: #cbd5e1; font-size: 10px; padding: 2px 6px; }
   .btn {
     border: none; border-radius: 10px; padding: 8px 11px; font-size: 12px;
     font-weight: 800; cursor: pointer; background: var(--teal); color: #042f2e;
@@ -76,6 +77,12 @@
     padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
   }
   .log-item:last-child, .breakdown-row:last-child, .guide-row:last-child { border-bottom: none; }
+  .history-row { cursor: pointer; border-radius: 8px; padding: 7px 6px; }
+  .history-row:hover { background: rgba(255,255,255,0.04); }
+  .history-detail {
+    background: #0b1120; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 8px; margin: 4px 0 8px; font-size: 11px;
+  }
   .breakdown-total {
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; margin-top: 6px; border-top: 2px solid var(--gold);
@@ -83,6 +90,17 @@
   }
   .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; font-size: 11px; }
   .comp-col { background: #0b1120; padding: 9px; border-radius: 10px; }
+  .chart-wrap {
+    background: #0b1120; border-radius: 12px; padding: 10px; margin-top: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .daily-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  .daily-table th, .daily-table td {
+    padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: top;
+  }
+  .daily-table th { color: var(--muted); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .daily-table tr.is-today { background: rgba(20,184,166,0.08); }
+  .daily-table tr:last-child td { border-bottom: none; }
   input, select, textarea {
     width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #334155;
     background: #0b1120; color: var(--text); margin-top: 4px; font-family: inherit;
@@ -100,7 +118,7 @@
   <div class="app">
     <div class="card row">
       <div>
-        <div style="font-size:16px; font-weight:900;">Rivalry, Chores & Fandom Hub</div>
+        <div style="font-size:16px; font-weight:900;">Rivalry, Chores &amp; Fandom Hub</div>
         <div style="font-size:12px; color:var(--muted);" id="weekLabel">Week of ... (Auto-resets Mon 12:00 AM)</div>
       </div>
       <div class="row" style="gap:6px;">
@@ -122,23 +140,54 @@
         Scoring: <b>100 steps = 5 yds</b> • <b>1 active min = 10 yds</b> • <b>1 chore pt = 1 yd</b> • <b>1 lb lost = 150 yds</b>
       </div>
       <div class="vs-grid">
-        <div class="team" onclick="openBreakdown('sam')" title="Tap to view or adjust totals">
+        <div class="team" onclick="openBreakdown('sam')" title="Tap to view breakdown or edit today">
           <div style="font-size:12px; font-weight:800; color:#fdba74;">Samantha • Broncos</div>
           <div class="big" id="samYards">0 yds</div>
           <div style="font-size:11px; color:var(--muted);" id="samMeta">0 steps • 0 min • 0 chore pts</div>
           <div style="font-size:11px; color:#fde047; margin-top:2px;" id="samWeight">Weight: Not logged yet</div>
           <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="samBonus">+0 MVP bonus yds</div>
-          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown & edit ▸</div>
+          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown &amp; edit today ▸</div>
         </div>
-        <div class="team niners" onclick="openBreakdown('chris')" title="Tap to view or adjust totals">
+        <div class="team niners" onclick="openBreakdown('chris')" title="Tap to view breakdown or edit today">
           <div style="font-size:12px; font-weight:800; color:#fca5a5;">Christian • 49ers</div>
           <div class="big" id="chrisYards">0 yds</div>
           <div style="font-size:11px; color:var(--muted);" id="chrisMeta">0 steps • 0 min • 0 chore pts</div>
           <div style="font-size:11px; color:#fde047; margin-top:2px;" id="chrisWeight">Weight: Not logged yet</div>
           <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="chrisBonus">+0 MVP bonus yds</div>
-          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown & edit ▸</div>
+          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown &amp; edit today ▸</div>
         </div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <strong>📅 Daily Breakdown (Mon–Sun)</strong>
+        <div class="row" style="gap:4px;">
+          <button class="tab active" id="chartStepsBtn" onclick="setChartMetric('steps')">Steps</button>
+          <button class="tab" id="chartMinsBtn" onclick="setChartMetric('mins')">Active Min</button>
+          <span class="pill locked">🔒 Past days locked</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="legend" style="margin-bottom:4px;">
+          <span><span class="dot" style="background:var(--broncos);"></span>Samantha</span>
+          <span><span class="dot" style="background:var(--niners);"></span>Christian</span>
+        </div>
+        <div id="dailyChart"></div>
+      </div>
+      <div style="font-size:11px; color:var(--muted); margin-top:8px;">
+        Shows exact Steps / Active Min / Chore Pts added each day. Only <b>Today</b> can be edited or deleted.
+      </div>
+      <table class="daily-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Samantha (Broncos)</th>
+            <th>Christian (49ers)</th>
+          </tr>
+        </thead>
+        <tbody id="dailyBody"></tbody>
+      </table>
     </div>
 
     <div class="card">
@@ -148,13 +197,13 @@
       </div>
       <div class="comp-grid" id="compGrid">
         <div class="comp-col" style="grid-column:span 2; color:var(--muted); text-align:center;">
-          No previous week archived yet. Once you tap "Close & Log Week Now", your side-by-side deltas will appear here.
+          No previous week archived yet. Once you tap "Close &amp; Log Week Now", your side-by-side deltas will appear here.
         </div>
       </div>
     </div>
 
     <div class="card">
-      <strong style="display:block; margin-bottom:4px;">Fandom Progress Trackers & Tiered Rewards</strong>
+      <strong style="display:block; margin-bottom:4px;">Fandom Progress Trackers &amp; Tiered Rewards</strong>
       <div class="legend">
         <span><span class="dot" style="background:var(--broncos);"></span>Samantha (Broncos)</span>
         <span><span class="dot" style="background:var(--niners);"></span>Christian (49ers)</span>
@@ -264,8 +313,9 @@
     <div class="card">
       <div class="row" style="margin-bottom:6px;">
         <strong>Weekly Winners Log</strong>
-        <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close & Log Week Now</button>
+        <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close &amp; Log Week Now</button>
       </div>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Tap any archived week to expand its Mon–Sun daily breakdown.</div>
       <div id="historyLog"></div>
     </div>
 
@@ -277,7 +327,7 @@
     </div>
 
     <div class="card">
-      <strong style="display:block; margin-bottom:4px;">📖 How Points, Days & Trackers Are Earned</strong>
+      <strong style="display:block; margin-bottom:4px;">📖 How Points, Days &amp; Trackers Are Earned</strong>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
         Base yardage comes from health, chores, and weight loss; MVP bonuses unlock once a combined tracker hits its goal and one player leads.
       </div>
@@ -314,9 +364,9 @@
 
   <div class="modal" id="syncModal" onclick="if(event.target === this) closeModal()">
     <div class="card" style="width:100%; max-width:400px;">
-      <strong style="font-size:15px;">Sync Samsung Health & Weight Check-In</strong>
+      <strong style="font-size:15px;">Sync Samsung Health &amp; Weight Check-In</strong>
       <div style="font-size:11px; color:var(--muted); margin-top:4px;">
-        Enter today’s numbers from Samsung Health, update weight (<b>+150 yds per lb lost</b>), or paste JSON.
+        Adds to <b>Today</b> only (past days are locked). Update weight (<b>+150 yds per lb lost</b>), or paste JSON.
       </div>
       <div style="margin-top:8px;">
         <label style="font-size:12px;">Steps Today <input type="number" id="stepsInput" value="0" min="0" /></label>
@@ -334,7 +384,7 @@
         </label>
       </div>
       <div class="row" style="margin-top:12px;">
-        <button class="btn" style="flex:1;" onclick="saveSync()">Save & Score</button>
+        <button class="btn" style="flex:1;" onclick="saveSync()">Save &amp; Score</button>
         <button class="btn secondary" onclick="closeModal()">Cancel</button>
       </div>
     </div>
@@ -352,15 +402,17 @@
         <span id="bdTotal" style="color:var(--gold);">0 yds</span>
       </div>
       <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
-        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;"><b>Adjust Totals</b> (fixes mis-logged syncs)</div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
+          <b>Edit Today Only</b> (<span id="editDateLabel"></span>) • 🔒 Past days are locked
+        </div>
         <div class="row" style="gap:6px;">
           <label style="font-size:11px; flex:1;">Steps <input type="number" id="editStepsInput" min="0" /></label>
           <label style="font-size:11px; flex:1;">Active Min <input type="number" id="editMinsInput" min="0" /></label>
           <label style="font-size:11px; flex:1;">Chore Pts <input type="number" id="editChorePtsInput" min="0" /></label>
         </div>
         <div class="row" style="margin-top:8px;">
-          <button class="btn" style="flex:1;" onclick="savePlayerEdits()">Save Adjustments</button>
-          <button class="btn secondary" onclick="zeroPlayerTotals()">Zero Totals</button>
+          <button class="btn" style="flex:1;" onclick="saveTodayEdits()">Save Today</button>
+          <button class="btn secondary" onclick="zeroTodayTotals()">Zero Today</button>
         </div>
       </div>
     </div>
@@ -404,7 +456,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v11';
+    const KEY = 'rivalry_hub_v13';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -422,17 +474,59 @@
       return getLocalDateKey(d);
     }
 
+    function getWeekDates(weekKey) {
+      const [y, m, d] = weekKey.split('-').map(Number);
+      const start = new Date(y, m - 1, d);
+      const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return names.map((label, i) => {
+        const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        return { label, key: getLocalDateKey(cur), short: `${cur.getMonth() + 1}/${cur.getDate()}` };
+      });
+    }
+
+    const blankDay = () => ({ steps: 0, mins: 0, chorePts: 0 });
     const blankPlayer = () => ({ steps: 0, mins: 0, chorePts: 0, activeDays: [], startWt: null, currWt: null });
     const def = {
       weekKey: getMondayKey(),
       activeCat: 'Kitchen',
       sam: blankPlayer(),
       chris: blankPlayer(),
+      daily: {},
       choreLog: [],
       history: [],
       streakDays: [],
       forfeitIdx: 0
     };
+
+    function ensureDayEntry(state, dateKey) {
+      if (!state.daily || typeof state.daily !== 'object') state.daily = {};
+      if (!state.daily[dateKey]) {
+        state.daily[dateKey] = { sam: blankDay(), chris: blankDay() };
+      } else {
+        state.daily[dateKey].sam = Object.assign(blankDay(), state.daily[dateKey].sam || {});
+        state.daily[dateKey].chris = Object.assign(blankDay(), state.daily[dateKey].chris || {});
+      }
+      return state.daily[dateKey];
+    }
+
+    function recalcTotalsFromDaily(state) {
+      const weekDates = new Set(getWeekDates(state.weekKey).map(x => x.key));
+      const sum = { sam: blankDay(), chris: blankDay() };
+      Object.entries(state.daily || {}).forEach(([dateKey, entry]) => {
+        if (!weekDates.has(dateKey)) return;
+        ['sam', 'chris'].forEach(who => {
+          const d = entry[who] || blankDay();
+          sum[who].steps += Math.max(0, +d.steps || 0);
+          sum[who].mins += Math.max(0, +d.mins || 0);
+          sum[who].chorePts += Math.max(0, +d.chorePts || 0);
+        });
+      });
+      ['sam', 'chris'].forEach(who => {
+        state[who].steps = sum[who].steps;
+        state[who].mins = sum[who].mins;
+        state[who].chorePts = sum[who].chorePts;
+      });
+    }
 
     function hydratePlayer(rawP) {
       const p = Object.assign(blankPlayer(), rawP || {});
@@ -447,9 +541,23 @@
       merged.history = Array.isArray(merged.history) ? merged.history : [];
       merged.streakDays = Array.isArray(merged.streakDays) ? Array.from(new Set(merged.streakDays)) : [];
       if (!merged.weekKey) merged.weekKey = getMondayKey();
+      merged.daily = (merged.daily && typeof merged.daily === 'object') ? merged.daily : {};
+
+      if (Object.keys(merged.daily).length === 0 && (
+        merged.sam.steps > 0 || merged.sam.mins > 0 || merged.sam.chorePts > 0 ||
+        merged.chris.steps > 0 || merged.chris.mins > 0 || merged.chris.chorePts > 0
+      )) {
+        const todayKey = getLocalDateKey();
+        merged.daily[todayKey] = {
+          sam: { steps: merged.sam.steps, mins: merged.sam.mins, chorePts: merged.sam.chorePts },
+          chris: { steps: merged.chris.steps, mins: merged.chris.mins, chorePts: merged.chris.chorePts }
+        };
+      }
+
       merged.choreLog = Array.isArray(merged.choreLog)
         ? merged.choreLog.filter(item => !item.date || item.date >= merged.weekKey)
         : [];
+      recalcTotalsFromDaily(merged);
       return merged;
     }
 
@@ -462,6 +570,15 @@
     let S = hydrateState(JSON.parse(localStorage.getItem(KEY) || 'null'));
     let isRemoteApplying = false;
     let breakdownWho = 'sam';
+    let chartMetric = 'steps';
+    const expandedHistoryWeeks = new Set();
+
+    function setChartMetric(metric) {
+      chartMetric = metric;
+      document.getElementById('chartStepsBtn').classList.toggle('active', metric === 'steps');
+      document.getElementById('chartMinsBtn').classList.toggle('active', metric === 'mins');
+      renderDailyChart();
+    }
 
     function setSyncBadge(text, ok = true) {
       const el = document.getElementById('syncBadge');
@@ -593,7 +710,20 @@
       return getHeroPower(p) + Math.round(getLbsLost(p) * 150);
     }
 
+    function snapshotWeekDaily(weekKey, dailyMap) {
+      const snap = {};
+      getWeekDates(weekKey).forEach(({ key }) => {
+        const entry = (dailyMap && dailyMap[key]) || {};
+        snap[key] = {
+          sam: Object.assign(blankDay(), entry.sam || {}),
+          chris: Object.assign(blankDay(), entry.chris || {})
+        };
+      });
+      return snap;
+    }
+
     function archiveCurrentWeek(nextWeekKey) {
+      recalcTotalsFromDaily(S);
       const samBonus = getMvpBreakdown('sam').total;
       const chrisBonus = getMvpBreakdown('chris').total;
       const sy = baseYards(S.sam) + samBonus;
@@ -603,7 +733,8 @@
         S.history.unshift({
           week: S.weekKey, winner, samYds: sy, chrisYds: cy,
           samStats: { ...S.sam, lbsLost: getLbsLost(S.sam) },
-          chrisStats: { ...S.chris, lbsLost: getLbsLost(S.chris) }
+          chrisStats: { ...S.chris, lbsLost: getLbsLost(S.chris) },
+          daily: snapshotWeekDaily(S.weekKey, S.daily)
         });
         S.history = S.history.slice(0, 20);
       }
@@ -611,6 +742,7 @@
       const samCarry = S.sam.currWt, chrisCarry = S.chris.currWt;
       S.sam = Object.assign(blankPlayer(), { startWt: samCarry, currWt: samCarry });
       S.chris = Object.assign(blankPlayer(), { startWt: chrisCarry, currWt: chrisCarry });
+      S.daily = {};
       S.choreLog = [];
       S.streakDays = [];
     }
@@ -630,6 +762,7 @@
     }
 
     function save() {
+      recalcTotalsFromDaily(S);
       localStorage.setItem(KEY, JSON.stringify(S));
       render();
       pushToCloud();
@@ -667,8 +800,9 @@
         }
       }
       const todayKey = getLocalDateKey();
-      S[who].steps += steps;
-      S[who].mins += mins;
+      const dayEntry = ensureDayEntry(S, todayKey);
+      dayEntry[who].steps += steps;
+      dayEntry[who].mins += mins;
       if (startWt !== null) S[who].startWt = startWt;
       if (currWt !== null) {
         if (S[who].startWt === null) S[who].startWt = currWt;
@@ -686,6 +820,8 @@
     function openBreakdown(who) {
       breakdownWho = who;
       const p = S[who];
+      const todayKey = getLocalDateKey();
+      const today = (S.daily[todayKey] && S.daily[todayKey][who]) ? S.daily[todayKey][who] : blankDay();
       const name = who === 'sam' ? 'Samantha • Broncos' : 'Christian • 49ers';
       const stepYds = Math.round(p.steps * 0.05);
       const minYds = Math.round(p.mins * 10);
@@ -712,29 +848,30 @@
         `<div class="breakdown-row"><span>${label}</span><strong style="color:${val === '+0 yds' ? 'var(--muted)' : '#5eead4'};">${val}</strong></div>`
       ).join('');
       document.getElementById('bdTotal').textContent = `${total.toLocaleString()} yds`;
-      document.getElementById('editStepsInput').value = p.steps;
-      document.getElementById('editMinsInput').value = p.mins;
-      document.getElementById('editChorePtsInput').value = p.chorePts;
+      document.getElementById('editDateLabel').textContent = todayKey;
+      document.getElementById('editStepsInput').value = today.steps;
+      document.getElementById('editMinsInput').value = today.mins;
+      document.getElementById('editChorePtsInput').value = today.chorePts;
       document.getElementById('breakdownModal').classList.add('open');
     }
     function closeBreakdown() { document.getElementById('breakdownModal').classList.remove('open'); }
 
-    function savePlayerEdits() {
-      const p = S[breakdownWho];
-      p.steps = Math.max(0, +document.getElementById('editStepsInput').value || 0);
-      p.mins = Math.max(0, +document.getElementById('editMinsInput').value || 0);
-      p.chorePts = Math.max(0, +document.getElementById('editChorePtsInput').value || 0);
+    function saveTodayEdits() {
+      const todayKey = getLocalDateKey();
+      const dayEntry = ensureDayEntry(S, todayKey);
+      dayEntry[breakdownWho].steps = Math.max(0, +document.getElementById('editStepsInput').value || 0);
+      dayEntry[breakdownWho].mins = Math.max(0, +document.getElementById('editMinsInput').value || 0);
+      dayEntry[breakdownWho].chorePts = Math.max(0, +document.getElementById('editChorePtsInput').value || 0);
       closeBreakdown();
       save();
     }
 
-    function zeroPlayerTotals() {
+    function zeroTodayTotals() {
       const name = breakdownWho === 'sam' ? 'Samantha' : 'Christian';
-      if (!confirm(`Zero out ${name}'s steps, active minutes, and chore points for this week?`)) return;
-      const p = S[breakdownWho];
-      p.steps = 0;
-      p.mins = 0;
-      p.chorePts = 0;
+      const todayKey = getLocalDateKey();
+      if (!confirm(`Zero out ${name}'s steps, active minutes, and chore points for TODAY (${todayKey})? Past days remain locked.`)) return;
+      const dayEntry = ensureDayEntry(S, todayKey);
+      dayEntry[breakdownWho] = blankDay();
       closeBreakdown();
       save();
     }
@@ -742,19 +879,26 @@
     function logChore(title, pts) {
       const cleanPts = Math.max(5, Math.min(500, +pts || 0));
       const todayKey = getLocalDateKey();
-      S[localActivePlayer].chorePts += cleanPts;
+      const dayEntry = ensureDayEntry(S, todayKey);
+      dayEntry[localActivePlayer].chorePts += cleanPts;
       recordActiveDay(localActivePlayer, todayKey);
       S.choreLog.unshift({ who: localActivePlayer, title, pts: cleanPts, date: todayKey });
-      S.choreLog = S.choreLog.slice(0, 15);
+      S.choreLog = S.choreLog.slice(0, 25);
       save();
     }
 
     function deleteChore(index) {
       const item = S.choreLog[index];
       if (!item) return;
+      const todayKey = getLocalDateKey();
+      if (item.date && item.date !== todayKey) {
+        alert(`This chore was logged on ${item.date}. Previous days are locked.`);
+        return;
+      }
       const whoName = item.who === 'sam' ? 'Samantha' : 'Christian';
       if (!confirm(`Delete "${item.title}" (-${item.pts} pts for ${whoName})?`)) return;
-      S[item.who].chorePts = Math.max(0, S[item.who].chorePts - item.pts);
+      const dayEntry = ensureDayEntry(S, todayKey);
+      dayEntry[item.who].chorePts = Math.max(0, dayEntry[item.who].chorePts - item.pts);
       S.choreLog.splice(index, 1);
       save();
     }
@@ -767,6 +911,58 @@
       document.getElementById('customChore').value = '';
     }
     function cycleForfeit() { S.forfeitIdx = (S.forfeitIdx + 1) % FORFEITS.length; save(); }
+
+    function toggleHistoryDetail(weekKey) {
+      if (expandedHistoryWeeks.has(weekKey)) expandedHistoryWeeks.delete(weekKey);
+      else expandedHistoryWeeks.add(weekKey);
+      renderHistory();
+    }
+
+    function renderDailyChart() {
+      const days = getWeekDates(S.weekKey);
+      const maxVal = Math.max(
+        1,
+        ...days.flatMap(({ key }) => {
+          const entry = S.daily[key] || {};
+          const s = (entry.sam && entry.sam[chartMetric]) || 0;
+          const c = (entry.chris && entry.chris[chartMetric]) || 0;
+          return [s, c];
+        })
+      );
+      const width = 500, height = 112, padBottom = 18, padTop = 8;
+      const plotH = height - padBottom - padTop;
+      const groupW = width / days.length;
+      const barW = Math.min(18, groupW * 0.34);
+
+      const bars = days.map(({ label, key }, i) => {
+        const entry = S.daily[key] || {};
+        const sVal = (entry.sam && entry.sam[chartMetric]) || 0;
+        const cVal = (entry.chris && entry.chris[chartMetric]) || 0;
+        const sH = Math.round((sVal / maxVal) * plotH);
+        const cH = Math.round((cVal / maxVal) * plotH);
+        const xCenter = i * groupW + groupW / 2;
+        const sX = xCenter - barW - 1.5;
+        const cX = xCenter + 1.5;
+        const sY = padTop + (plotH - sH);
+        const cY = padTop + (plotH - cH);
+        return `
+          <rect x="${sX}" y="${sY}" width="${barW}" height="${sH}" rx="3" fill="#fb4f14">
+            <title>${label} Samantha: ${sVal.toLocaleString()} ${chartMetric === 'steps' ? 'steps' : 'min'}</title>
+          </rect>
+          <rect x="${cX}" y="${cY}" width="${barW}" height="${cH}" rx="3" fill="#aa0000">
+            <title>${label} Christian: ${cVal.toLocaleString()} ${chartMetric === 'steps' ? 'steps' : 'min'}</title>
+          </rect>
+          <text x="${xCenter}" y="${height - 4}" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">${label}</text>
+        `;
+      }).join('');
+
+      document.getElementById('dailyChart').innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Daily ${chartMetric} comparison chart">
+          <line x1="0" y1="${padTop + plotH}" x2="${width}" y2="${padTop + plotH}" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          ${bars}
+        </svg>
+      `;
+    }
 
     function mvpLabel(samVal, chrisVal, achieved, bonusPts) {
       if (samVal === 0 && chrisVal === 0) return `MVP (+${bonusPts} yds): —`;
@@ -787,6 +983,28 @@
       if (diff === 0) return `<span style="color:var(--muted);">0${suffix}</span>`;
       const color = diff > 0 ? '#5eead4' : '#fca5a5';
       return `<span style="color:${color};">${diff > 0 ? '+' : ''}${diff}${suffix}</span>`;
+    }
+
+    function renderDailyTable() {
+      const todayKey = getLocalDateKey();
+      const days = getWeekDates(S.weekKey);
+      document.getElementById('dailyBody').innerHTML = days.map(({ label, key, short }) => {
+        const entry = S.daily[key] || { sam: blankDay(), chris: blankDay() };
+        const s = entry.sam || blankDay();
+        const c = entry.chris || blankDay();
+        const isToday = key === todayKey;
+        const isPast = key < todayKey;
+        const badge = isToday
+          ? `<span class="pill teal" style="font-size:9px; padding:1px 5px; margin-left:4px;">Today</span>`
+          : isPast
+            ? `<span style="font-size:10px; margin-left:3px;" title="Locked">🔒</span>`
+            : '';
+        return `<tr class="${isToday ? 'is-today' : ''}">
+          <td><b>${label}</b> ${short}${badge}</td>
+          <td>${s.steps.toLocaleString()} st • ${s.mins}m • ${s.chorePts}c</td>
+          <td>${c.steps.toLocaleString()} st • ${c.mins}m • ${c.chorePts}c</td>
+        </tr>`;
+      }).join('');
     }
 
     function renderComparison(sy, cy) {
@@ -816,6 +1034,46 @@
       `;
     }
 
+    function renderHistory() {
+      const container = document.getElementById('historyLog');
+      if (!S.history.length) {
+        container.innerHTML = '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
+        return;
+      }
+      container.innerHTML = S.history.map(h => {
+        const isOpen = expandedHistoryWeeks.has(h.week);
+        const days = getWeekDates(h.week);
+        const detailHtml = isOpen
+          ? `<div class="history-detail">
+              <table class="daily-table" style="margin-top:0;">
+                <thead>
+                  <tr><th>Day</th><th>Samantha</th><th>Christian</th></tr>
+                </thead>
+                <tbody>
+                  ${days.map(({ label, short, key }) => {
+                    const entry = (h.daily && h.daily[key]) || {};
+                    const s = Object.assign(blankDay(), entry.sam || {});
+                    const c = Object.assign(blankDay(), entry.chris || {});
+                    return `<tr>
+                      <td><b>${label}</b> ${short}</td>
+                      <td>${s.steps.toLocaleString()} st • ${s.mins}m • ${s.chorePts}c</td>
+                      <td>${c.steps.toLocaleString()} st • ${c.mins}m • ${c.chorePts}c</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>`
+          : '';
+        return `
+          <div class="log-item history-row" onclick="toggleHistoryDetail('${h.week}')">
+            <span><b>${h.week}</b> • ${h.winner} ${isOpen ? '▾' : '▸'}</span>
+            <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
+          </div>
+          ${detailHtml}
+        `;
+      }).join('');
+    }
+
     function renderChores() {
       document.getElementById('catTabs').innerHTML = Object.keys(CHORES).map(cat =>
         `<button class="tab ${S.activeCat === cat ? 'active' : ''}" onclick="S.activeCat='${cat}';save();">${cat}</button>`
@@ -832,6 +1090,7 @@
     }
 
     function render() {
+      const todayKey = getLocalDateKey();
       document.getElementById('weekLabel').textContent = `Week of ${S.weekKey} (Auto-resets Mon 12:00 AM)`;
       document.getElementById('activePlayer').value = localActivePlayer;
 
@@ -852,6 +1111,8 @@
       document.getElementById('streakPill').textContent = `🔥 ${streakCount} Active ${streakCount === 1 ? 'Day' : 'Days'}`;
       document.getElementById('beltStatus').textContent = sy === cy ? '👑 Weekly Belt: Tied' : sy > cy ? '👑 Belt: Samantha (Broncos)' : '👑 Belt: Christian (49ers)';
 
+      renderDailyChart();
+      renderDailyTable();
       renderComparison(sy, cy);
 
       const samDays = S.sam.activeDays.length;
@@ -892,20 +1153,21 @@
 
       const totalChorePts = S.sam.chorePts + S.chris.chorePts;
       document.getElementById('choreTotalPill').textContent = `${totalChorePts} chore pts`;
-      document.getElementById('choreLog').innerHTML = S.choreLog.map((item, idx) =>
-        `<div class="log-item">
+      document.getElementById('choreLog').innerHTML = S.choreLog.map((item, idx) => {
+        const isLocked = item.date && item.date !== todayKey;
+        const actionBtn = isLocked
+          ? `<span class="pill locked" title="Past days are locked">🔒</span>`
+          : `<button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>`;
+        return `<div class="log-item">
           <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${item.title}${item.date ? ` <span style="color:var(--muted); font-size:10px;">(${item.date})</span>` : ''}</span>
           <div class="row" style="gap:6px;">
             <span class="pill">+${item.pts} yds</span>
-            <button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>
+            ${actionBtn}
           </div>
-        </div>`
-      ).join('') || '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
+        </div>`;
+      }).join('') || '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
 
-      document.getElementById('historyLog').innerHTML = S.history.map(h =>
-        `<div class="log-item"><span><b>${h.week}</b> • ${h.winner}</span><span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span></div>`
-      ).join('') || '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
-
+      renderHistory();
       document.getElementById('forfeitText').textContent = FORFEITS[S.forfeitIdx];
       renderChores();
     }
