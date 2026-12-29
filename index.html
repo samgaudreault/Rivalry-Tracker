@@ -122,21 +122,21 @@
         Scoring: <b>100 steps = 5 yds</b> • <b>1 active min = 10 yds</b> • <b>1 chore pt = 1 yd</b> • <b>1 lb lost = 150 yds</b>
       </div>
       <div class="vs-grid">
-        <div class="team" onclick="openBreakdown('sam')" title="Tap to view point breakdown">
+        <div class="team" onclick="openBreakdown('sam')" title="Tap to view or adjust totals">
           <div style="font-size:12px; font-weight:800; color:#fdba74;">Samantha • Broncos</div>
           <div class="big" id="samYards">0 yds</div>
           <div style="font-size:11px; color:var(--muted);" id="samMeta">0 steps • 0 min • 0 chore pts</div>
           <div style="font-size:11px; color:#fde047; margin-top:2px;" id="samWeight">Weight: Not logged yet</div>
           <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="samBonus">+0 MVP bonus yds</div>
-          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for point breakdown ▸</div>
+          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown & edit ▸</div>
         </div>
-        <div class="team niners" onclick="openBreakdown('chris')" title="Tap to view point breakdown">
+        <div class="team niners" onclick="openBreakdown('chris')" title="Tap to view or adjust totals">
           <div style="font-size:12px; font-weight:800; color:#fca5a5;">Christian • 49ers</div>
           <div class="big" id="chrisYards">0 yds</div>
           <div style="font-size:11px; color:var(--muted);" id="chrisMeta">0 steps • 0 min • 0 chore pts</div>
           <div style="font-size:11px; color:#fde047; margin-top:2px;" id="chrisWeight">Weight: Not logged yet</div>
           <div style="font-size:11px; color:#5eead4; margin-top:2px;" id="chrisBonus">+0 MVP bonus yds</div>
-          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for point breakdown ▸</div>
+          <div style="font-size:10px; color:var(--muted); margin-top:4px;">Tap for breakdown & edit ▸</div>
         </div>
       </div>
     </div>
@@ -319,10 +319,10 @@
         Enter today’s numbers from Samsung Health, update weight (<b>+150 yds per lb lost</b>), or paste JSON.
       </div>
       <div style="margin-top:8px;">
-        <label style="font-size:12px;">Steps Today <input type="number" id="stepsInput" value="6500" min="0" /></label>
+        <label style="font-size:12px;">Steps Today <input type="number" id="stepsInput" value="0" min="0" /></label>
       </div>
       <div style="margin-top:8px;">
-        <label style="font-size:12px;">Active Minutes Today <input type="number" id="minsInput" value="30" min="0" /></label>
+        <label style="font-size:12px;">Active Minutes Today <input type="number" id="minsInput" value="0" min="0" /></label>
       </div>
       <div class="row" style="margin-top:8px;">
         <label style="font-size:12px; flex:1;">Start Weight (lbs) <input type="number" id="startWtInput" step="0.1" placeholder="e.g., 190.0" /></label>
@@ -341,7 +341,7 @@
   </div>
 
   <div class="modal" id="breakdownModal" onclick="if(event.target === this) closeBreakdown()">
-    <div class="card" style="width:100%; max-width:380px;">
+    <div class="card" style="width:100%; max-width:390px;">
       <div class="row" style="margin-bottom:8px;">
         <strong id="bdTitle" style="font-size:15px;">Point Breakdown</strong>
         <button class="btn secondary" style="padding:4px 9px; font-size:11px;" onclick="closeBreakdown()">Close</button>
@@ -350,6 +350,18 @@
       <div class="breakdown-total">
         <span>Total Yardage</span>
         <span id="bdTotal" style="color:var(--gold);">0 yds</span>
+      </div>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;"><b>Adjust Totals</b> (fixes mis-logged syncs)</div>
+        <div class="row" style="gap:6px;">
+          <label style="font-size:11px; flex:1;">Steps <input type="number" id="editStepsInput" min="0" /></label>
+          <label style="font-size:11px; flex:1;">Active Min <input type="number" id="editMinsInput" min="0" /></label>
+          <label style="font-size:11px; flex:1;">Chore Pts <input type="number" id="editChorePtsInput" min="0" /></label>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn" style="flex:1;" onclick="savePlayerEdits()">Save Adjustments</button>
+          <button class="btn secondary" onclick="zeroPlayerTotals()">Zero Totals</button>
+        </div>
       </div>
     </div>
   </div>
@@ -392,7 +404,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v10';
+    const KEY = 'rivalry_hub_v11';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -449,6 +461,7 @@
     let localActivePlayer = localStorage.getItem(PLAYER_KEY) || 'sam';
     let S = hydrateState(JSON.parse(localStorage.getItem(KEY) || 'null'));
     let isRemoteApplying = false;
+    let breakdownWho = 'sam';
 
     function setSyncBadge(text, ok = true) {
       const el = document.getElementById('syncBadge');
@@ -623,6 +636,8 @@
     }
 
     function openModal() {
+      document.getElementById('stepsInput').value = 0;
+      document.getElementById('minsInput').value = 0;
       document.getElementById('startWtInput').value = S[localActivePlayer].startWt !== null ? S[localActivePlayer].startWt : '';
       document.getElementById('currWtInput').value = S[localActivePlayer].currWt !== null ? S[localActivePlayer].currWt : '';
       document.getElementById('syncModal').classList.add('open');
@@ -669,6 +684,7 @@
     }
 
     function openBreakdown(who) {
+      breakdownWho = who;
       const p = S[who];
       const name = who === 'sam' ? 'Samantha • Broncos' : 'Christian • 49ers';
       const stepYds = Math.round(p.steps * 0.05);
@@ -696,9 +712,32 @@
         `<div class="breakdown-row"><span>${label}</span><strong style="color:${val === '+0 yds' ? 'var(--muted)' : '#5eead4'};">${val}</strong></div>`
       ).join('');
       document.getElementById('bdTotal').textContent = `${total.toLocaleString()} yds`;
+      document.getElementById('editStepsInput').value = p.steps;
+      document.getElementById('editMinsInput').value = p.mins;
+      document.getElementById('editChorePtsInput').value = p.chorePts;
       document.getElementById('breakdownModal').classList.add('open');
     }
     function closeBreakdown() { document.getElementById('breakdownModal').classList.remove('open'); }
+
+    function savePlayerEdits() {
+      const p = S[breakdownWho];
+      p.steps = Math.max(0, +document.getElementById('editStepsInput').value || 0);
+      p.mins = Math.max(0, +document.getElementById('editMinsInput').value || 0);
+      p.chorePts = Math.max(0, +document.getElementById('editChorePtsInput').value || 0);
+      closeBreakdown();
+      save();
+    }
+
+    function zeroPlayerTotals() {
+      const name = breakdownWho === 'sam' ? 'Samantha' : 'Christian';
+      if (!confirm(`Zero out ${name}'s steps, active minutes, and chore points for this week?`)) return;
+      const p = S[breakdownWho];
+      p.steps = 0;
+      p.mins = 0;
+      p.chorePts = 0;
+      closeBreakdown();
+      save();
+    }
 
     function logChore(title, pts) {
       const cleanPts = Math.max(5, Math.min(500, +pts || 0));
