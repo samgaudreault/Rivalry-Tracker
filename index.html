@@ -432,10 +432,12 @@
       const merged = Object.assign({}, def, raw || {});
       merged.sam = hydratePlayer(merged.sam);
       merged.chris = hydratePlayer(merged.chris);
-      merged.choreLog = Array.isArray(merged.choreLog) ? merged.choreLog : [];
       merged.history = Array.isArray(merged.history) ? merged.history : [];
       merged.streakDays = Array.isArray(merged.streakDays) ? Array.from(new Set(merged.streakDays)) : [];
       if (!merged.weekKey) merged.weekKey = getMondayKey();
+      merged.choreLog = Array.isArray(merged.choreLog)
+        ? merged.choreLog.filter(item => !item.date || item.date >= merged.weekKey)
+        : [];
       return merged;
     }
 
@@ -492,6 +494,22 @@
       if (isRemoteApplying) return;
       try {
         setSyncBadge('☁️ Saving...', true);
+        const { data: latest, error: readErr } = await sb
+          .from('rivalry_state')
+          .select('payload')
+          .eq('room_id', ROOM_ID)
+          .single();
+
+        if (!readErr && latest && latest.payload && latest.payload.weekKey && latest.payload.weekKey > S.weekKey) {
+          isRemoteApplying = true;
+          S = hydrateState(latest.payload);
+          localStorage.setItem(KEY, JSON.stringify(S));
+          isRemoteApplying = false;
+          setSyncBadge('☁️ Live Synced', true);
+          render();
+          return;
+        }
+
         const { error } = await sb
           .from('rivalry_state')
           .upsert({ room_id: ROOM_ID, payload: S }, { onConflict: 'room_id' });
