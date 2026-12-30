@@ -86,6 +86,19 @@
     background: #0b1120; border: 1px solid rgba(255,255,255,0.08);
     border-radius: 10px; padding: 8px; margin: 6px 0 4px; font-size: 11px;
   }
+  .day-accordion { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 5px 0; }
+  .day-accordion:last-child { border-bottom: none; }
+  .day-toggle {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 3px 2px; font-size: 11px; cursor: pointer; text-align: left;
+  }
+  .day-toggle:hover { color: #5eead4; }
+  .day-chores {
+    margin: 4px 0 4px 12px; padding-left: 8px;
+    border-left: 2px solid rgba(20,184,166,0.35); font-size: 11px; color: #cbd5e1;
+  }
+  .day-chore-item { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; }
   .breakdown-total {
     display: flex; justify-content: space-between; align-items: center;
     padding-top: 10px; margin-top: 6px; border-top: 2px solid var(--gold);
@@ -318,7 +331,7 @@
         <strong>Weekly Winners Log</strong>
         <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close &amp; Log Week Now</button>
       </div>
-      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Includes each week's Sunday forfeit. Tap any archived week to expand its Mon–Sun daily breakdown.</div>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Includes each week's Sunday forfeit. Tap a week, then tap any day to expand its chore breakdown.</div>
       <div id="historyLog"></div>
     </div>
 
@@ -433,7 +446,7 @@
       Kitchen: [
         ['Empty / Load Dishwasher', 30], ['Wipe Counters & Stove', 25],
         ['Sweep & Mop Kitchen', 45], ['Clean Out Fridge', 60],
-        ['Take Out Trash', 25], ['Meal Prep / Cook Dinner', 55]
+        ['Take Out Compost / Trash', 25], ['Meal Prep / Cook Dinner', 55]
       ],
       Laundry: [
         ['Wash & Dry a Load', 30], ['Fold & Put Away Laundry', 45],
@@ -441,13 +454,13 @@
         ['Declutter Closet / Dresser', 55], ['Kids Room Reset', 50]
       ],
       Living: [
-        ['Vacuum & Sweep Living Room', 45], ['Dust Surfaces & TV Stand', 30],
-        ['Tidy Couch & Blankets', 15], ['Wipe Windows', 35],
+        ['Vacuum Living Room', 45], ['Dust Surfaces & TV Stand', 30],
+        ['Tidy Couch & Blankets', 15], ['Wipe Windows / Mirrors', 35],
         ['Clean Bathrooms', 65], ['Scrub Tub / Shower', 60]
       ],
       Outdoor: [
-        ['Haul Cans to Curb', 25], ['Sweep Porch / Patio', 30],
-        ['Pull Weeds / Yard Work', 75], ['Garage Tidy-Up', 60],
+        ['Haul Bins to Curb', 25], ['Sweep Porch / Patio', 30],
+        ['Mow / Yard Work', 75], ['Garage Tidy-Up', 60],
         ['Wash / Vacuum Car', 55], ['Grocery Run & Unload', 50]
       ]
     };
@@ -459,7 +472,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v16';
+    const KEY = 'rivalry_hub_v17';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -600,6 +613,7 @@
     let breakdownWho = 'sam';
     let chartMetric = 'steps';
     const expandedHistoryWeeks = new Set();
+    const expandedHistoryDays = new Set();
 
     function setChartMetric(metric) {
       chartMetric = metric;
@@ -763,7 +777,8 @@
           week: S.weekKey, winner, samYds: sy, chrisYds: cy, forfeit,
           samStats: { ...S.sam, lbsLost: getLbsLost(S.sam) },
           chrisStats: { ...S.chris, lbsLost: getLbsLost(S.chris) },
-          daily: snapshotWeekDaily(S.weekKey, S.daily)
+          daily: snapshotWeekDaily(S.weekKey, S.daily),
+          choreLog: S.choreLog.map(item => ({ ...item }))
         });
         S.history = S.history.slice(0, 20);
       }
@@ -947,6 +962,14 @@
       renderHistory();
     }
 
+    function toggleHistoryDay(event, weekKey, dateKey) {
+      event.stopPropagation();
+      const id = `${weekKey}|${dateKey}`;
+      if (expandedHistoryDays.has(id)) expandedHistoryDays.delete(id);
+      else expandedHistoryDays.add(id);
+      renderHistory();
+    }
+
     function renderDailyChart() {
       const days = getWeekDates(S.weekKey);
       const maxVal = Math.max(
@@ -1076,26 +1099,40 @@
       container.innerHTML = S.history.map(h => {
         const isOpen = expandedHistoryWeeks.has(h.week);
         const days = getWeekDates(h.week);
+        const archivedChores = Array.isArray(h.choreLog) ? h.choreLog : [];
         const forfeitLabel = h.forfeit ? escapeHtml(h.forfeit) : 'Not recorded (prior archive)';
         const detailHtml = isOpen
           ? `<div class="history-detail">
-              <table class="daily-table" style="margin-top:0;">
-                <thead>
-                  <tr><th>Day</th><th>Samantha</th><th>Christian</th></tr>
-                </thead>
-                <tbody>
-                  ${days.map(({ label, short, key }) => {
-                    const entry = (h.daily && h.daily[key]) || {};
-                    const s = Object.assign(blankDay(), entry.sam || {});
-                    const c = Object.assign(blankDay(), entry.chris || {});
-                    return `<tr>
-                      <td><b>${label}</b> ${short}</td>
-                      <td>${s.steps.toLocaleString()} st • ${s.mins}m • ${s.chorePts}c</td>
-                      <td>${c.steps.toLocaleString()} st • ${c.mins}m • ${c.chorePts}c</td>
-                    </tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
+              ${days.map(({ label, short, key }) => {
+                const entry = (h.daily && h.daily[key]) || {};
+                const s = Object.assign(blankDay(), entry.sam || {});
+                const c = Object.assign(blankDay(), entry.chris || {});
+                const dayChores = archivedChores.filter(item => item.date === key);
+                const dayChorePts = dayChores.reduce((sum, item) => sum + (+item.pts || 0), 0);
+                const dayOpen = expandedHistoryDays.has(`${h.week}|${key}`);
+                const choreListHtml = dayOpen
+                  ? `<div class="day-chores">
+                      ${dayChores.length
+                        ? dayChores.map(item => `
+                          <div class="day-chore-item">
+                            <span>${item.who === 'chris' ? 'Christian' : 'Samantha'}: ${escapeHtml(item.title)}</span>
+                            <span style="color:#fde047;">+${item.pts} pts</span>
+                          </div>
+                        `).join('')
+                        : '<div style="color:var(--muted);">No individual chores recorded for this day.</div>'
+                      }
+                    </div>`
+                  : '';
+                return `
+                  <div class="day-accordion">
+                    <button type="button" class="day-toggle" onclick="toggleHistoryDay(event, '${h.week}', '${key}')">
+                      <span><b>${label}</b> ${short} ${dayOpen ? '▾' : '▸'} <span style="color:var(--muted);">(${dayChores.length} chores • ${dayChorePts} pts)</span></span>
+                      <span style="color:#cbd5e1;">Sam ${s.steps.toLocaleString()}st/${s.mins}m • Chris ${c.steps.toLocaleString()}st/${c.mins}m</span>
+                    </button>
+                    ${choreListHtml}
+                  </div>
+                `;
+              }).join('')}
             </div>`
           : '';
         return `
