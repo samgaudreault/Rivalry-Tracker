@@ -77,6 +77,18 @@
     padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
   }
   .log-item:last-child, .breakdown-row:last-child, .guide-row:last-child { border-bottom: none; }
+  .chore-day-group {
+    background: #0b1120; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  .chore-day-group:last-child { margin-bottom: 0; }
+  .chore-day-toggle {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 2px 0; font-size: 12px; font-weight: 800; cursor: pointer; text-align: left;
+  }
+  .chore-day-toggle:hover { color: #5eead4; }
+  .chore-day-items { margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 2px; }
   .history-entry { padding: 7px 6px; border-radius: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
   .history-entry:last-child { border-bottom: none; }
   .history-row { cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12px; }
@@ -323,7 +335,10 @@
         <input id="customPts" type="number" value="35" min="5" max="250" style="width:76px; margin-top:0;" />
         <button class="btn" onclick="logCustomChore()">Add</button>
       </div>
-      <div id="choreLog" style="margin-top:8px;"></div>
+      <div style="font-size:11px; color:var(--muted); margin-top:8px;">
+        Completed days collapse automatically to keep the log compact; tap any day to expand or collapse.
+      </div>
+      <div id="choreLog" style="margin-top:6px;"></div>
     </div>
 
     <div class="card">
@@ -472,7 +487,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v17';
+    const KEY = 'rivalry_hub_v18';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -614,6 +629,7 @@
     let chartMetric = 'steps';
     const expandedHistoryWeeks = new Set();
     const expandedHistoryDays = new Set();
+    const toggledChoreDays = new Set();
 
     function setChartMetric(metric) {
       chartMetric = metric;
@@ -956,6 +972,74 @@
     }
     function cycleForfeit() { S.forfeitIdx = (S.forfeitIdx + 1) % FORFEITS.length; save(); }
 
+    function toggleChoreDay(dateKey) {
+      if (toggledChoreDays.has(dateKey)) toggledChoreDays.delete(dateKey);
+      else toggledChoreDays.add(dateKey);
+      renderChoreLog();
+    }
+
+    function isChoreDayOpen(dateKey, todayKey) {
+      const isPast = dateKey !== todayKey;
+      const manuallyToggled = toggledChoreDays.has(dateKey);
+      return isPast ? manuallyToggled : !manuallyToggled;
+    }
+
+    function renderChoreLog() {
+      const todayKey = getLocalDateKey();
+      const container = document.getElementById('choreLog');
+      if (!S.choreLog.length) {
+        container.innerHTML = '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
+        return;
+      }
+
+      const groups = new Map();
+      S.choreLog.forEach((item, idx) => {
+        const dk = item.date || todayKey;
+        if (!groups.has(dk)) groups.set(dk, []);
+        groups.get(dk).push({ item, idx });
+      });
+
+      const sortedDays = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
+      container.innerHTML = sortedDays.map(dk => {
+        const entries = groups.get(dk);
+        const dayPts = entries.reduce((sum, e) => sum + (+e.item.pts || 0), 0);
+        const isToday = dk === todayKey;
+        const isOpen = isChoreDayOpen(dk, todayKey);
+        const dayLabel = isToday ? `Today (${dk})` : dk;
+        const statusBadge = isToday
+          ? `<span class="pill teal" style="font-size:9px; padding:1px 6px;">Today</span>`
+          : `<span class="pill locked" title="Completed day — tap to expand">🔒 Completed</span>`;
+
+        const itemsHtml = isOpen
+          ? `<div class="chore-day-items">
+              ${entries.map(({ item, idx }) => {
+                const isLocked = item.date && item.date !== todayKey;
+                const actionBtn = isLocked
+                  ? `<span class="pill locked" title="Past days are locked">🔒</span>`
+                  : `<button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>`;
+                return `<div class="log-item">
+                  <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${escapeHtml(item.title)}</span>
+                  <div class="row" style="gap:6px;">
+                    <span class="pill">+${item.pts} yds</span>
+                    ${actionBtn}
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="chore-day-group">
+            <button type="button" class="chore-day-toggle" onclick="toggleChoreDay('${dk}')">
+              <span>${isOpen ? '▾' : '▸'} ${dayLabel} ${statusBadge}</span>
+              <span style="color:var(--muted); font-weight:700;">${entries.length} ${entries.length === 1 ? 'task' : 'tasks'} • ${dayPts} pts</span>
+            </button>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
     function toggleHistoryDetail(weekKey) {
       if (expandedHistoryWeeks.has(weekKey)) expandedHistoryWeeks.delete(weekKey);
       else expandedHistoryWeeks.add(weekKey);
@@ -1227,19 +1311,7 @@
 
       const totalChorePts = S.sam.chorePts + S.chris.chorePts;
       document.getElementById('choreTotalPill').textContent = `${totalChorePts} chore pts`;
-      document.getElementById('choreLog').innerHTML = S.choreLog.map((item, idx) => {
-        const isLocked = item.date && item.date !== todayKey;
-        const actionBtn = isLocked
-          ? `<span class="pill locked" title="Past days are locked">🔒</span>`
-          : `<button class="del-btn" onclick="deleteChore(${idx})" title="Delete task">✕</button>`;
-        return `<div class="log-item">
-          <span>${item.who === 'sam' ? 'Samantha' : 'Christian'}: ${escapeHtml(item.title)}${item.date ? ` <span style="color:var(--muted); font-size:10px;">(${item.date})</span>` : ''}</span>
-          <div class="row" style="gap:6px;">
-            <span class="pill">+${item.pts} yds</span>
-            ${actionBtn}
-          </div>
-        </div>`;
-      }).join('') || '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
+      renderChoreLog();
 
       renderHistory();
       document.getElementById('forfeitText').textContent = FORFEITS[S.forfeitIdx];
