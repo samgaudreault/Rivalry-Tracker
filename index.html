@@ -995,6 +995,16 @@
       save();
     }
 
+    function deleteHistoryEntry(index) {
+      const entry = S.history[index];
+      if (!entry) return;
+      const label = `${formatDateShort(entry.week)} (${entry.samYds} vs ${entry.chrisYds} yds)`;
+      if (!confirm(`Delete weekly log entry for ${label}? This removes it from cloud sync too.`)) return;
+      expandedHistoryWeeks.delete(entry.week);
+      S.history.splice(index, 1);
+      save();
+    }
+
     function logCustomChore() {
       const title = document.getElementById('customChore').value.trim();
       const pts = +document.getElementById('customPts').value || 0;
@@ -1232,7 +1242,7 @@
         container.innerHTML = '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
         return;
       }
-      container.innerHTML = S.history.map(h => {
+      container.innerHTML = S.history.map((h, idx) => {
         const isOpen = expandedHistoryWeeks.has(h.week);
         const days = getWeekDates(h.week);
         const archivedChores = Array.isArray(h.choreLog) ? h.choreLog : [];
@@ -1275,7 +1285,10 @@
           <div class="history-entry">
             <div class="history-row" onclick="toggleHistoryDetail('${h.week}')">
               <span><b>${formatDateShort(h.week)}</b> • ${escapeHtml(h.winner)} ${isOpen ? '▾' : '▸'}</span>
-              <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
+              <div class="row" style="gap:6px;">
+                <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
+                <button type="button" class="del-btn" onclick="event.stopPropagation(); deleteHistoryEntry(${idx})" title="Delete weekly log">✕</button>
+              </div>
             </div>
             <div class="history-forfeit">🎲 Forfeit: ${forfeitLabel}</div>
             ${detailHtml}
