@@ -227,7 +227,7 @@
       </div>
       <div class="comp-grid" id="compGrid">
         <div class="comp-col" style="grid-column:span 2; color:var(--muted); text-align:center;">
-          No previous week archived yet. Once you tap "Close &amp; Log Week Now", your side-by-side deltas will appear here.
+          No previous week archived yet. Past weeks archive automatically every Monday at 12:00 AM.
         </div>
       </div>
     </div>
@@ -351,9 +351,8 @@
     <div class="card">
       <div class="row" style="margin-bottom:6px;">
         <strong>Weekly Winners Log</strong>
-        <button class="btn secondary" style="font-size:11px; padding:5px 9px;" onclick="closeAndLogWeek()">Close &amp; Log Week Now</button>
       </div>
-      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Includes each week's Sunday forfeit. Tap a week, then tap any day to expand its chore breakdown.</div>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Auto-archives every Monday at 12:00 AM and includes each week's Sunday forfeit. Tap a week, then tap any day to expand its chore breakdown.</div>
       <div id="historyLog"></div>
     </div>
 
@@ -847,12 +846,6 @@
       }
     }
 
-    function closeAndLogWeek() {
-      if (!confirm('Archive this week into Weekly Winners Log and start a fresh week at zero?')) return;
-      archiveCurrentWeek(getMondayKey());
-      save();
-    }
-
     function save() {
       recalcTotalsFromDaily(S);
       localStorage.setItem(KEY, JSON.stringify(S));
@@ -992,16 +985,6 @@
       const dayEntry = ensureDayEntry(S, todayKey);
       dayEntry[item.who].chorePts = Math.max(0, dayEntry[item.who].chorePts - item.pts);
       S.choreLog.splice(index, 1);
-      save();
-    }
-
-    function deleteHistoryEntry(index) {
-      const entry = S.history[index];
-      if (!entry) return;
-      const label = `${formatDateShort(entry.week)} (${entry.samYds} vs ${entry.chrisYds} yds)`;
-      if (!confirm(`Delete weekly log entry for ${label}? This removes it from cloud sync too.`)) return;
-      expandedHistoryWeeks.delete(entry.week);
-      S.history.splice(index, 1);
       save();
     }
 
@@ -1242,7 +1225,7 @@
         container.innerHTML = '<div style="font-size:11px; color:var(--muted);">No past weeks logged yet. Auto-archives every Monday at 12:00 AM.</div>';
         return;
       }
-      container.innerHTML = S.history.map((h, idx) => {
+      container.innerHTML = S.history.map((h) => {
         const isOpen = expandedHistoryWeeks.has(h.week);
         const days = getWeekDates(h.week);
         const archivedChores = Array.isArray(h.choreLog) ? h.choreLog : [];
@@ -1285,10 +1268,7 @@
           <div class="history-entry">
             <div class="history-row" onclick="toggleHistoryDetail('${h.week}')">
               <span><b>${formatDateShort(h.week)}</b> • ${escapeHtml(h.winner)} ${isOpen ? '▾' : '▸'}</span>
-              <div class="row" style="gap:6px;">
-                <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
-                <button type="button" class="del-btn" onclick="event.stopPropagation(); deleteHistoryEntry(${idx})" title="Delete weekly log">✕</button>
-              </div>
+              <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
             </div>
             <div class="history-forfeit">🎲 Forfeit: ${forfeitLabel}</div>
             ${detailHtml}
