@@ -59,6 +59,8 @@
     padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
   }
   .tab.active { background: var(--teal); color: #042f2e; border-color: var(--teal); }
+  .tab.active-sam { background: var(--broncos); color: #0b1120; border-color: var(--broncos); }
+  .tab.active-chris { background: var(--niners); color: #f8fafc; border-color: #ef4444; }
   .chore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chore-btn {
     text-align: left; background: #0b1120; color: var(--text);
@@ -335,8 +337,13 @@
         <input id="customPts" type="number" value="35" min="5" max="250" style="width:76px; margin-top:0;" />
         <button class="btn" onclick="logCustomChore()">Add</button>
       </div>
-      <div style="font-size:11px; color:var(--muted); margin-top:8px;">
-        Completed days collapse automatically to keep the log compact; tap any day to expand or collapse.
+      <div class="row" style="margin-top:8px;">
+        <span style="font-size:11px; color:var(--muted);">Completed days auto-collapse; tap any day to toggle.</span>
+        <div class="row" style="gap:4px;">
+          <button class="tab active" id="filterAllBtn" onclick="setChoreFilter('all')">All (0 pts)</button>
+          <button class="tab" id="filterSamBtn" onclick="setChoreFilter('sam')">Samantha (0 pts)</button>
+          <button class="tab" id="filterChrisBtn" onclick="setChoreFilter('chris')">Christian (0 pts)</button>
+        </div>
       </div>
       <div id="choreLog" style="margin-top:6px;"></div>
     </div>
@@ -487,7 +494,7 @@
       'Loser handles the grocery-pickup run solo',
       'Loser owes a 30-minute back/shoulder rub'
     ];
-    const KEY = 'rivalry_hub_v18';
+    const KEY = 'rivalry_hub_v20';
     const PLAYER_KEY = 'rivalry_active_player';
 
     function getLocalDateKey(date = new Date()) {
@@ -495,6 +502,14 @@
       const m = String(date.getMonth() + 1).padStart(2, '0');
       const d = String(date.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function formatDateShort(dateKey) {
+      if (!dateKey) return '';
+      const parts = String(dateKey).slice(0, 10).split('-');
+      if (parts.length !== 3) return String(dateKey);
+      const [y, m, d] = parts;
+      return `${m.padStart(2, '0')}/${d.padStart(2, '0')}/${y.slice(-2)}`;
     }
 
     function getMondayKey(date = new Date()) {
@@ -511,7 +526,8 @@
       const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       return names.map((label, i) => {
         const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-        return { label, key: getLocalDateKey(cur), short: `${cur.getMonth() + 1}/${cur.getDate()}` };
+        const key = getLocalDateKey(cur);
+        return { label, key, short: formatDateShort(key) };
       });
     }
 
@@ -627,9 +643,25 @@
     let isRemoteApplying = false;
     let breakdownWho = 'sam';
     let chartMetric = 'steps';
+    let chorePlayerFilter = 'all';
     const expandedHistoryWeeks = new Set();
     const expandedHistoryDays = new Set();
     const toggledChoreDays = new Set();
+
+    function syncChoreFilterButtons() {
+      const allBtn = document.getElementById('filterAllBtn');
+      const samBtn = document.getElementById('filterSamBtn');
+      const chrisBtn = document.getElementById('filterChrisBtn');
+      allBtn.classList.toggle('active', chorePlayerFilter === 'all');
+      samBtn.classList.toggle('active-sam', chorePlayerFilter === 'sam');
+      chrisBtn.classList.toggle('active-chris', chorePlayerFilter === 'chris');
+    }
+
+    function setChoreFilter(who) {
+      chorePlayerFilter = who;
+      syncChoreFilterButtons();
+      renderChoreLog();
+    }
 
     function setChartMetric(metric) {
       chartMetric = metric;
@@ -908,7 +940,7 @@
         `<div class="breakdown-row"><span>${label}</span><strong style="color:${val === '+0 yds' ? 'var(--muted)' : '#5eead4'};">${val}</strong></div>`
       ).join('');
       document.getElementById('bdTotal').textContent = `${total.toLocaleString()} yds`;
-      document.getElementById('editDateLabel').textContent = todayKey;
+      document.getElementById('editDateLabel').textContent = formatDateShort(todayKey);
       document.getElementById('editStepsInput').value = today.steps;
       document.getElementById('editMinsInput').value = today.mins;
       document.getElementById('editChorePtsInput').value = today.chorePts;
@@ -929,7 +961,7 @@
     function zeroTodayTotals() {
       const name = breakdownWho === 'sam' ? 'Samantha' : 'Christian';
       const todayKey = getLocalDateKey();
-      if (!confirm(`Zero out ${name}'s steps, active minutes, and chore points for TODAY (${todayKey})? Past days remain locked.`)) return;
+      if (!confirm(`Zero out ${name}'s steps, active minutes, and chore points for TODAY (${formatDateShort(todayKey)})? Past days remain locked.`)) return;
       const dayEntry = ensureDayEntry(S, todayKey);
       dayEntry[breakdownWho] = blankDay();
       closeBreakdown();
@@ -952,7 +984,7 @@
       if (!item) return;
       const todayKey = getLocalDateKey();
       if (item.date && item.date !== todayKey) {
-        alert(`This chore was logged on ${item.date}. Previous days are locked.`);
+        alert(`This chore was logged on ${formatDateShort(item.date)}. Previous days are locked.`);
         return;
       }
       const whoName = item.who === 'sam' ? 'Samantha' : 'Christian';
@@ -987,16 +1019,35 @@
     function renderChoreLog() {
       const todayKey = getLocalDateKey();
       const container = document.getElementById('choreLog');
-      if (!S.choreLog.length) {
-        container.innerHTML = '<div style="font-size:11px; color:var(--muted);">No chores logged yet this week.</div>';
+
+      let samPts = 0;
+      let chrisPts = 0;
+      S.choreLog.forEach(item => {
+        const pts = +item.pts || 0;
+        if (item.who === 'chris') chrisPts += pts;
+        else samPts += pts;
+      });
+      const allPts = samPts + chrisPts;
+      document.getElementById('filterAllBtn').textContent = `All (${allPts} pts)`;
+      document.getElementById('filterSamBtn').textContent = `Samantha (${samPts} pts)`;
+      document.getElementById('filterChrisBtn').textContent = `Christian (${chrisPts} pts)`;
+      syncChoreFilterButtons();
+
+      const filtered = S.choreLog
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => chorePlayerFilter === 'all' || item.who === chorePlayerFilter);
+
+      if (!filtered.length) {
+        const whoLabel = chorePlayerFilter === 'sam' ? 'Samantha' : chorePlayerFilter === 'chris' ? 'Christian' : 'anyone';
+        container.innerHTML = `<div style="font-size:11px; color:var(--muted);">No chores logged for ${whoLabel} yet this week.</div>`;
         return;
       }
 
       const groups = new Map();
-      S.choreLog.forEach((item, idx) => {
-        const dk = item.date || todayKey;
+      filtered.forEach(entry => {
+        const dk = entry.item.date || todayKey;
         if (!groups.has(dk)) groups.set(dk, []);
-        groups.get(dk).push({ item, idx });
+        groups.get(dk).push(entry);
       });
 
       const sortedDays = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
@@ -1005,7 +1056,8 @@
         const dayPts = entries.reduce((sum, e) => sum + (+e.item.pts || 0), 0);
         const isToday = dk === todayKey;
         const isOpen = isChoreDayOpen(dk, todayKey);
-        const dayLabel = isToday ? `Today (${dk})` : dk;
+        const formatted = formatDateShort(dk);
+        const dayLabel = isToday ? `Today (${formatted})` : formatted;
         const statusBadge = isToday
           ? `<span class="pill teal" style="font-size:9px; padding:1px 6px;">Today</span>`
           : `<span class="pill locked" title="Completed day — tap to expand">🔒 Completed</span>`;
@@ -1149,7 +1201,7 @@
         document.getElementById('compWeekTag').textContent = 'Waiting for Week 1 archive';
         return;
       }
-      document.getElementById('compWeekTag').textContent = `vs. ${prev.week}`;
+      document.getElementById('compWeekTag').textContent = `vs. ${formatDateShort(prev.week)}`;
       document.getElementById('compGrid').innerHTML = `
         <div class="comp-col">
           <div style="font-weight:800; color:#fdba74; margin-bottom:4px;">Samantha • Broncos</div>
@@ -1222,7 +1274,7 @@
         return `
           <div class="history-entry">
             <div class="history-row" onclick="toggleHistoryDetail('${h.week}')">
-              <span><b>${h.week}</b> • ${escapeHtml(h.winner)} ${isOpen ? '▾' : '▸'}</span>
+              <span><b>${formatDateShort(h.week)}</b> • ${escapeHtml(h.winner)} ${isOpen ? '▾' : '▸'}</span>
               <span class="pill teal">${h.samYds} vs ${h.chrisYds} yds</span>
             </div>
             <div class="history-forfeit">🎲 Forfeit: ${forfeitLabel}</div>
@@ -1248,8 +1300,7 @@
     }
 
     function render() {
-      const todayKey = getLocalDateKey();
-      document.getElementById('weekLabel').textContent = `Week of ${S.weekKey} (Auto-resets Mon 12:00 AM)`;
+      document.getElementById('weekLabel').textContent = `Week of ${formatDateShort(S.weekKey)} (Auto-resets Mon 12:00 AM)`;
       document.getElementById('activePlayer').value = localActivePlayer;
 
       const samBonus = getMvpBreakdown('sam').total;
